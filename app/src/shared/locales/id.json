@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Persiapan rapat",
+  "Prep me for this meeting": "Bantu saya bersiap untuk rapat ini",
+  "Previous meetings": "Rapat sebelumnya",
+  "Same meeting title": "Judul rapat sama",
+  "All attendees": "Semua peserta",
+  "Show fewer": "Tampilkan lebih sedikit",
+  "No matching past notes yet. You can add agenda points in My notes.": "Belum ada catatan lama yang cocok. Anda bisa menambahkan agenda di Catatan saya.",
   "Choose an Ask model": "Pilih model untuk bertanya",
   "Add local GGUF…": "Tambahkan GGUF lokal…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Model gagal dimuat. Pilih model percakapan GGUF yang kompatibel.",

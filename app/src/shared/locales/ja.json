@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "会議の準備",
+  "Prep me for this meeting": "この会議の準備を手伝って",
+  "Previous meetings": "過去の会議",
+  "Same meeting title": "会議名が一致",
+  "All attendees": "すべての参加者",
+  "Show fewer": "表示を減らす",
+  "No matching past notes yet. You can add agenda points in My notes.": "該当する過去のノートはまだありません。「マイノート」に議題を追加できます。",
   "Choose an Ask model": "質問用のモデルを選択",
   "Add local GGUF…": "ローカルのGGUFを追加…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "モデルを読み込めませんでした。対応するGGUFチャットモデルを選んでください。",

@@ -11,7 +11,7 @@ import { motion as timing } from '../motion'
 import { rememberScrollPositions } from '../useScrollMemory'
 
 /** The existing panel shell; its conversation and composer are shared with the Ask page. */
-export function Ask({ id, recording, anchor, onSource }: { id: string; recording: boolean; anchor: HTMLElement | null; onSource: (s: LibrarySource, match?: string) => void }) {
+export function Ask({ id, recording, anchor, onSource, brief }: { id: string; brief?: { meetingId: string; id: string }; recording: boolean; anchor: HTMLElement | null; onSource: (s: LibrarySource, match?: string) => void }) {
   const [open, setOpen] = useState(false)
   const [conversationId, setConversationId] = useState<string>()
   const [conversationVersion, setConversationVersion] = useState(0)
@@ -25,7 +25,14 @@ export function Ask({ id, recording, anchor, onSource }: { id: string; recording
   const animations = useRef<Animation[]>([])
   const animateOpen = useRef(false)
   const closing = useRef(false)
+  const shownBrief = useRef<typeof brief>(undefined)
   useEffect(() => { setOpen(false); setConversationId(undefined); setError(false); closing.current = false }, [id])
+  useEffect(() => {
+    if (!brief || brief.meetingId !== id || shownBrief.current === brief) return
+    shownBrief.current = brief
+    animateOpen.current = true; closing.current = false; setError(false)
+    setConversationId(brief.id); setOpen(true)
+  }, [brief, id])
   useEffect(() => {
     const media = window.matchMedia('(max-width: 999px)')
     const change = () => setNarrow(media.matches)

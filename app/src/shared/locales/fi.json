@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Kokoukseen valmistautuminen",
+  "Prep me for this meeting": "Valmistele minut tähän kokoukseen",
+  "Previous meetings": "Aiemmat kokoukset",
+  "Same meeting title": "Sama kokouksen nimi",
+  "All attendees": "Kaikki osallistujat",
+  "Show fewer": "Näytä vähemmän",
+  "No matching past notes yet. You can add agenda points in My notes.": "Vastaavia aiempia muistiinpanoja ei löytynyt. Voit lisätä esityslistan kohtia omiin muistiinpanoihin.",
   "Choose an Ask model": "Valitse kysymysten malli",
   "Add local GGUF…": "Lisää paikallinen GGUF…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Mallia ei voitu ladata. Valitse yhteensopiva GGUF-keskustelumalli.",

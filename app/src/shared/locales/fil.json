@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Paghahanda sa pulong",
+  "Prep me for this meeting": "Ihanda ako para sa pulong na ito",
+  "Previous meetings": "Mga nakaraang pulong",
+  "Same meeting title": "Parehong pamagat ng pulong",
+  "All attendees": "Lahat ng kalahok",
+  "Show fewer": "Magpakita ng mas kaunti",
+  "No matching past notes yet. You can add agenda points in My notes.": "Wala pang katugmang nakaraang tala. Maaari kang magdagdag ng mga paksa sa sarili mong mga tala.",
   "Choose an Ask model": "Pumili ng modelo para sa mga tanong",
   "Add local GGUF…": "Magdagdag ng lokal na GGUF…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Hindi ma-load ang modelo. Pumili ng katugmang GGUF chat model.",

@@ -113,7 +113,7 @@ const HEADING_LINE = /^\s*#{1,6}\s+/
 const plain = (md: string) => md.split('\n').map((l) => plainLine(l) + (HEADING_LINE.test(l) && plainLine(l).trim() ? ' ·' : '')).join(' ').replace(/\s+/g, ' ').replace(/\s*·\s*$/, '').trim()
 
 /** the first lines of the notes, headings left out (they say little on their own) */
-function previewOf(enhanced: string | null, mine: string): string {
+export function previewOf(enhanced: string | null, mine: string): string {
   const md = enhanced?.trim() ? enhanced : mine
   const body = md.split('\n').filter((l) => !HEADING_LINE.test(l)).join('\n')
   const text = plain(body.trim() ? body : md)

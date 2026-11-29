@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore, type Store } from '../src/main/store'
 import { Library } from '../src/main/library/store'
+import { meetingHistory } from '../src/main/meetingPrep'
 import { createEmbedder } from '../src/main/library/embedder'
 import { createIndexer } from '../src/main/library/indexer'
 import { hookConversations } from '../src/main/library/conversations'
@@ -49,6 +50,70 @@ async function rig(o: { llm?: Partial<Llm>; queue?: ReturnType<typeof createQueu
   const chats = hookConversations(deps)
   return { store, library, chats, prompts, read, views, lists, meeting: m, deps, file: join(d, 'yogurt.db') }
 }
+
+describe('preparing for an upcoming meeting', () => {
+  const maya = { name: 'Maya Lane', email: 'maya.lane@example.test' }
+  const host = { name: 'Jules Gray', email: 'jules@example.test' }
+  const event = { title: 'Maya – Jules', startedAt: now + 86_400_000, endedAt: null, eventId: 'calendar-a', app: null, attendees: [maya, host], ownEmail: host.email, state: 'prepared' as const }
+  const past = { ...event, startedAt: now - 600_000, endedAt: now - 100_000, eventId: null, state: 'done' as const }
+
+  it('retrieves prior conversations across titles, identifies older imports, and keeps follow-ups grounded', async () => {
+    const t = await rig()
+    const target = t.store.createMeeting(event)
+    const different = t.store.createMeeting({ ...past, title: 'Atlas design review', attendees: [{ name: 'M. Lane', email: maya.email }] })
+    const imported = t.store.createMeeting({ ...past, title: 'Maya - Jules', attendees: [], source: 'import', startedAt: past.startedAt - 1000 })
+    t.store.setNotes(different.id, { enhanced: 'Maya agreed to check the cobalt prototype.' })
+    t.store.setNotes(imported.id, { mine: 'Bring the copper samples to the next review.' })
+    for (const other of [
+      { title: 'Weekly sync', attendees: [] },
+      { attendees: [{ name: 'M. Lane', email: 'another@example.test' }] },
+      { title: 'Unrelated host meeting', attendees: [host] },
+      { startedAt: event.startedAt + 100 },
+      { state: 'prepared' as const },
+    ]) {
+      const m = t.store.createMeeting({ ...past, ...other })
+      t.store.setNotes(m.id, { mine: 'Unrelated sentinel' })
+    }
+    const trashed = t.store.createMeeting({ ...past, title: 'Deleted', attendees: [maya] })
+    t.store.setNotes(trashed.id, { mine: 'Unrelated sentinel in trash' })
+    t.store.db.prepare('UPDATE meetings SET trashed_at=? WHERE id=?').run(now, trashed.id)
+
+    expect(meetingHistory(t.store, target, now).map(m => [m.id, m.match])).toEqual([[different.id, 'attendee'], [imported.id, 'title']])
+    const chips = [{ kind: 'meeting' as const, id: target.id }]
+    const cid = t.library.current(chips)
+    const legacy = t.library.addTurn(cid, 'Can we prepare?', now - 100, false)
+    t.library.setTurn(legacy, 'I need the meeting transcript first.', false, [])
+    for (const q of ['prep me for this meeting', 'based on past meetings']) {
+      await t.chats.ask(cid, q).done
+      expect(t.prompts.at(-1)).toContain('cobalt prototype')
+      expect(t.prompts.at(-1)).toContain('copper samples')
+      expect(t.prompts.at(-1)).not.toMatch(/Unrelated sentinel|Twenty dollars a seat|I need the meeting transcript first/)
+      expect(t.prompts.at(-1)).toContain('Earlier note with a matching recurring title only')
+    }
+    const saved = hookConversations(t.deps).view(cid)!.turns.at(-1)!
+    expect(saved.sources.map(s => s.meetingId)).toEqual([different.id])
+    expect(saved.scope?.map(s => s.id)).toEqual([target.id, different.id, imported.id])
+    await t.chats.askOnce('What is on this note?', chips)
+    expect(t.prompts.at(-1)).not.toContain('cobalt prototype')
+  })
+
+  it('does not infer a relationship from a shared first name, and reports missing evidence before recording', async () => {
+    const t = await rig()
+    const target = t.store.createMeeting(event)
+    t.store.createMeeting({ ...past, title: 'Another meeting', attendees: [{ name: 'Maya Cole', email: 'maya.cole@example.test' }] })
+    const ambiguous = t.store.createMeeting({ ...past, attendees: [] })
+    t.store.setNotes(ambiguous.id, { mine: 'Private to one Maya' })
+    expect(meetingHistory(t.store, target, now)).toEqual([])
+    const cid = t.library.current([{kind: 'meeting', id: target.id}])
+    await t.chats.ask(cid, 'Prep me for this meeting').done
+    expect(t.chats.view(cid)?.turns[0].answer).toMatch(/No matching past notes/)
+    expect(t.prompts).toHaveLength(0)
+    t.store.setNotes(target.id, { mine: 'Review the mockups.' })
+    await t.chats.ask(cid, 'What should I bring?').done
+    expect(t.prompts.at(-1)).toContain('Review the mockups.')
+    expect(t.prompts.at(-1)).not.toContain('Private to one Maya')
+  })
+})
 
 describe('conversations across meetings', () => {
   it('a first question starts a conversation named after it; the answer streams in with its sources and is saved', async () => {

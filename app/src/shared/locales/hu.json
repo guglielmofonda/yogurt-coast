@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Felkészülés a találkozóra",
+  "Prep me for this meeting": "Készíts fel erre a találkozóra",
+  "Previous meetings": "Korábbi találkozók",
+  "Same meeting title": "Egyező találkozócím",
+  "All attendees": "Minden résztvevő",
+  "Show fewer": "Kevesebb",
+  "No matching past notes yet. You can add agenda points in My notes.": "Még nincsenek egyező korábbi jegyzetek. A saját jegyzeteidben napirendi pontokat adhatsz hozzá.",
   "Choose an Ask model": "Modell választása a kérdésekhez",
   "Add local GGUF…": "Helyi GGUF hozzáadása…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "A modell betöltése sikertelen. Válassz kompatibilis GGUF-csevegőmodellt.",

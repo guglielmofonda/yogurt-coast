@@ -1,3 +1,4 @@
+import { meetingHistory } from './meetingPrep'
 import { askModelId, inspectAskFile } from './askModels'
 import { createGoogleCalendar } from './googleCalendar'
 import { browserGrant, desktopClient, GoogleFailure } from './googleCalendar/oauth'
@@ -761,6 +762,10 @@ app.whenReady().then(() => {
   }, 'enhance')))
   setup.onNotesModel(() => { queue.modelArrived(); conversations.refresh() })
   // chat across meetings: every finished meeting chunked and embedded in the background, last in the queue
+  ipcMain.handle('meetings:history', (_e, id: unknown) => {
+    const meeting = isId(id) && store.meeting(id)
+    return meeting ? meetingHistory(store, meeting) : []
+  })
   const library = new Library(store.db)
   const indexer = createIndexer({ store, library, embedder, queue })
   indexerRef = indexer

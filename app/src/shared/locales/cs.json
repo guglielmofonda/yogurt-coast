@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Příprava na schůzku",
+  "Prep me for this meeting": "Připrav mě na tuto schůzku",
+  "Previous meetings": "Předchozí schůzky",
+  "Same meeting title": "Stejný název schůzky",
+  "All attendees": "Všichni účastníci",
+  "Show fewer": "Zobrazit méně",
+  "No matching past notes yet. You can add agenda points in My notes.": "Zatím žádné odpovídající starší poznámky. Body programu můžete přidat do svých poznámek.",
   "Choose an Ask model": "Vybrat model pro dotazy",
   "Add local GGUF…": "Přidat místní GGUF…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Model se nepodařilo načíst. Vyberte kompatibilní chatovací model GGUF.",

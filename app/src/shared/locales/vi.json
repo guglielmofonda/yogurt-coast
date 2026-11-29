@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Chuẩn bị cuộc họp",
+  "Prep me for this meeting": "Giúp tôi chuẩn bị cho cuộc họp này",
+  "Previous meetings": "Cuộc họp trước",
+  "Same meeting title": "Cùng tiêu đề cuộc họp",
+  "All attendees": "Tất cả người tham dự",
+  "Show fewer": "Hiện ít hơn",
+  "No matching past notes yet. You can add agenda points in My notes.": "Chưa có ghi chú cũ phù hợp. Bạn có thể thêm nội dung cần thảo luận vào Ghi chú của tôi.",
   "Choose an Ask model": "Chọn mô hình để hỏi",
   "Add local GGUF…": "Thêm tệp GGUF trên máy…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Không thể tải mô hình. Hãy chọn mô hình trò chuyện GGUF tương thích.",

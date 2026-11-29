@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Møteforberedelse",
+  "Prep me for this meeting": "Forbered meg til dette møtet",
+  "Previous meetings": "Tidligere møter",
+  "Same meeting title": "Samme møtetittel",
+  "All attendees": "Alle deltakere",
+  "Show fewer": "Vis færre",
+  "No matching past notes yet. You can add agenda points in My notes.": "Ingen tidligere notater samsvarer ennå. Du kan legge til agendapunkter i Mine notater.",
   "Choose an Ask model": "Velg modell for spørsmål",
   "Add local GGUF…": "Legg til lokal GGUF…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Kunne ikke laste modellen. Velg en kompatibel GGUF-chatmodell.",

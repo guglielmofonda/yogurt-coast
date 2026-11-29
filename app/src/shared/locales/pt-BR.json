@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Preparação para a reunião",
+  "Prep me for this meeting": "Prepare-me para esta reunião",
+  "Previous meetings": "Reuniões anteriores",
+  "Same meeting title": "Mesmo título de reunião",
+  "All attendees": "Todos os participantes",
+  "Show fewer": "Mostrar menos",
+  "No matching past notes yet. You can add agenda points in My notes.": "Ainda não há notas anteriores correspondentes. Você pode adicionar tópicos da pauta em Minhas notas.",
   "Choose an Ask model": "Escolher um modelo para perguntas",
   "Add local GGUF…": "Adicionar GGUF local…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Não foi possível carregar o modelo. Escolha um modelo de conversa GGUF compatível.",

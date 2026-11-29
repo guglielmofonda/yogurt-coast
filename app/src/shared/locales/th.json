@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "เตรียมการประชุม",
+  "Prep me for this meeting": "ช่วยฉันเตรียมตัวสำหรับการประชุมนี้",
+  "Previous meetings": "การประชุมที่ผ่านมา",
+  "Same meeting title": "ชื่อการประชุมตรงกัน",
+  "All attendees": "ผู้เข้าร่วมทั้งหมด",
+  "Show fewer": "แสดงน้อยลง",
+  "No matching past notes yet. You can add agenda points in My notes.": "ยังไม่มีบันทึกเก่าที่ตรงกัน คุณเพิ่มวาระได้ในบันทึกของฉัน",
   "Choose an Ask model": "เลือกโมเดลสำหรับคำถาม",
   "Add local GGUF…": "เพิ่มไฟล์ GGUF ในเครื่อง…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "โหลดโมเดลไม่ได้ เลือกโมเดลแชต GGUF ที่รองรับ",

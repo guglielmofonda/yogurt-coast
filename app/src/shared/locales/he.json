@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "הכנה לפגישה",
+  "Prep me for this meeting": "הכן אותי לפגישה הזאת",
+  "Previous meetings": "פגישות קודמות",
+  "Same meeting title": "אותה כותרת פגישה",
+  "All attendees": "כל המשתתפים",
+  "Show fewer": "הצג פחות",
+  "No matching past notes yet. You can add agenda points in My notes.": "לא נמצאו הערות קודמות מתאימות. אפשר להוסיף נושאים לסדר היום בהערות שלי.",
   "Choose an Ask model": "בחירת מודל לשאלות",
   "Add local GGUF…": "הוספת קובץ GGUF מקומי…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "טעינת המודל נכשלה. יש לבחור מודל שיחה תואם בפורמט GGUF.",

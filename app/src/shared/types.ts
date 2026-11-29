@@ -29,6 +29,7 @@ export type FolderMeetingChoice = Pick<Meeting, 'id' | 'title' | 'startedAt'> & 
 export type MeetingCard = StoredMeetingCard & { paused?: true }
 
 /** What the window sees of the app: window.yogurt (the preload bridge, contextIsolation on) */
+export type PrepMeeting = { id: string; title: string; startedAt: number; preview: string; people: string[]; match: 'attendee' | 'title' }
 export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error' | 'done' }
 
 export type YogurtApi = {
@@ -89,6 +90,7 @@ export type YogurtApi = {
     /** consumes the initial recording reminder once, never on Resume */
     takeRecordingReminder(): Promise<string | null>
     get(id: string): Promise<MeetingView | undefined>
+    history(id: string): Promise<PrepMeeting[]>
     /** past and current meetings for home, newest first, a page at a time (before: the last card already shown) */
     cards(o: { before?: { at: number; id: string }; limit: number; /** only the meetings in this folder */ folder?: string }): Promise<MeetingCard[]>
     /** creates a written note without starting the microphone */

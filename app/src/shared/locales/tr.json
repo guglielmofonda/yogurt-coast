@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Toplantı hazırlığı",
+  "Prep me for this meeting": "Beni bu toplantıya hazırla",
+  "Previous meetings": "Önceki toplantılar",
+  "Same meeting title": "Aynı toplantı başlığı",
+  "All attendees": "Tüm katılımcılar",
+  "Show fewer": "Daha az göster",
+  "No matching past notes yet. You can add agenda points in My notes.": "Henüz eşleşen eski not yok. Notlarım bölümüne gündem maddeleri ekleyebilirsiniz.",
   "Choose an Ask model": "Sorular için model seç",
   "Add local GGUF…": "Yerel GGUF ekle…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Model yüklenemedi. Uyumlu bir GGUF sohbet modeli seçin.",

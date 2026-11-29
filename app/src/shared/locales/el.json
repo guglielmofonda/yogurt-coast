@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Προετοιμασία συνάντησης",
+  "Prep me for this meeting": "Προετοίμασέ με για τη συνάντηση",
+  "Previous meetings": "Προηγούμενες συναντήσεις",
+  "Same meeting title": "Ίδιος τίτλος συνάντησης",
+  "All attendees": "Όλοι οι συμμετέχοντες",
+  "Show fewer": "Εμφάνιση λιγότερων",
+  "No matching past notes yet. You can add agenda points in My notes.": "Δεν βρέθηκαν σχετικές παλιότερες σημειώσεις. Μπορείτε να προσθέσετε θέματα στις σημειώσεις σας.",
   "Choose an Ask model": "Επιλογή μοντέλου για ερωτήσεις",
   "Add local GGUF…": "Προσθήκη τοπικού GGUF…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Η φόρτωση απέτυχε. Επιλέξτε συμβατό μοντέλο συνομιλίας GGUF.",

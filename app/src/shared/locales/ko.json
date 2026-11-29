@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "회의 준비",
+  "Prep me for this meeting": "이 회의를 준비해 줘",
+  "Previous meetings": "이전 회의",
+  "Same meeting title": "같은 회의 제목",
+  "All attendees": "모든 참석자",
+  "Show fewer": "간략히 보기",
+  "No matching past notes yet. You can add agenda points in My notes.": "일치하는 이전 노트가 없습니다. 내 노트에 안건을 추가할 수 있습니다.",
   "Choose an Ask model": "질문에 사용할 모델 선택",
   "Add local GGUF…": "로컬 GGUF 추가…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "모델을 불러오지 못했습니다. 호환되는 GGUF 채팅 모델을 선택하세요.",

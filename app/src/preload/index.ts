@@ -67,6 +67,7 @@ const api: YogurtApi = {
     size: (w, h) => { ipcRenderer.send('widget:size', w, h) },
   },
   meetings: {
+    history: id => ipcRenderer.invoke('meetings:history', id),
     takeRecordingReminder: () => ipcRenderer.invoke('meetings:take-recording-reminder'),
     get: (id) => ipcRenderer.invoke('meetings:get', id),
     cards: (o) => ipcRenderer.invoke('meetings:cards', o),

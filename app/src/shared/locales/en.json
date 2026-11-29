@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Meeting prep",
+  "Prep me for this meeting": "Prep me for this meeting",
+  "Previous meetings": "Previous meetings",
+  "Same meeting title": "Same meeting title",
+  "All attendees": "All attendees",
+  "Show fewer": "Show fewer",
+  "No matching past notes yet. You can add agenda points in My notes.": "No matching past notes yet. You can add agenda points in My notes.",
   "Choose an Ask model": "Choose an Ask model",
   "Add local GGUF…": "Add local GGUF…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Couldn’t load this model. Choose a GGUF model for text generation.",

@@ -22,6 +22,7 @@ import { Editor } from '../components/Editor'
 import { mergeNoteView } from '../noteMerge'
 import { Transcript } from '../components/Transcript'
 import { Ask } from '../components/Chat'
+import { MeetingPrep } from '../components/MeetingPrep'
 import { LevelBars } from '../components/LevelBars'
 import { RecordingTime } from '../components/RecordingTime'
 import { MicToggle, MicFeedback } from '../components/MicToggle'
@@ -145,6 +146,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   /** the bounded reading area holds the chat beside the current view */
   const [transcriptToolbar, setTranscriptToolbar] = useState<HTMLDivElement | null>(null)
   const readingArea = useRef<HTMLDivElement>(null)
+  const [brief, setBrief] = useState<{ meetingId: string; id: string }>()
   const [chatAnchor, setChatAnchor] = useState<HTMLDivElement | null>(null)
   /** the notes as shown, for merging a new view from the app outside a state update */
   const current = useRef<NoteView | undefined>(undefined)
@@ -473,6 +475,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
         <div ref={readingArea} className="note-reading-area">
           <div ref={panels} className="note-panels">
           <NoteReadingPane active={primary === 'notes'} summary={shown === 'enhanced'} generating={shown === 'enhanced' && ['waiting', 'rewriting', 'handoff', 'reset', 'streaming'].includes(summaryState)} resetting={shown === 'enhanced' && summaryState === 'reset'} writing={shown === 'enhanced' && summaryState === 'streaming'} scroll={readingScroll}>
+                {m.state === 'prepared' && !trashed && (m.eventId || m.attendees.length > 0) && shown === 'mine' && <MeetingPrep key={id} meeting={m} hasAgenda={!!notes.mine.trim()} onBrief={cid => setBrief({ meetingId: id, id: cid })} />}
                 {shown === 'mine' ? <Editor
                   focus={primary === 'notes' && at?.ms === null && at.screenCapturedAt == null ? at : undefined} testId="note-mine" label={t('My notes')} className="min-h-[40vh]" markdown={notes.mine} placeholder={t('You can add notes here to guide the summary.')}
                   onChange={(md) => { typing.current = true; const next = { ...current.current!, mine: md }; current.current = next; setNotes(next); mineSave.change(md) }}
@@ -538,7 +541,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             {minutes != null && <><span data-testid="note-duration">{t('{count} min', { count: minutes })}</span><span aria-hidden="true">·</span></>}
             {t('Yogurt can make mistakes.')}
           </div>
-          <Ask id={id} recording={recording} anchor={chatAnchor} onSource={onSource} />
+          <Ask id={id} brief={brief} recording={recording} anchor={chatAnchor} onSource={onSource} />
           </div>
         </footer>
       </div>

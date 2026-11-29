@@ -1,4 +1,6 @@
-import type { Store } from '../store'
+import type { Meeting, Store } from '../store'
+import { canPrep, meetingHistory, prepItems } from '../meetingPrep'
+import { t } from '../../shared/i18n'
 import type { NotesModel } from '../notes/model'
 import type { Queue } from '../notes/queue'
 import { ask as askMeeting, warm as warmMeeting, HISTORY_TURNS, ANSWER_TOKENS } from '../chat'
@@ -28,7 +30,7 @@ export const titleOf = (q: string) => {
 }
 
 type Deps = {
-  store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'speakerOrder'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'>
+  store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'speakerOrder' | 'db' | 'ownEmails' | 'screenTexts'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'>
   queue: Pick<Queue, 'enqueue'>; model: Pick<NotesModel, 'llm'> & Partial<Pick<NotesModel, 'needsLoad'>>
   send: (v: ConversationView) => void
   sendList: (l: ConversationSummary[]) => void
@@ -82,10 +84,10 @@ export function hookConversations(p: Deps) {
   }
 
   /** the sources that fit the room left, best first; a single one too big is cut */
-  async function fit(llm: Awaited<ReturnType<NotesModel['llm']>>, items: Item[], question: string, history: History, spelling: string): Promise<{ items: Item[]; history: History }> {
+  async function fit(llm: Awaited<ReturnType<NotesModel['llm']>>, items: Item[], question: string, history: History, spelling: string, prep?: Meeting): Promise<{ items: Item[]; history: History }> {
     const total = llm.contextSize - ANSWER_TOKENS - MARGIN_TOKENS
     let recent = history.slice(-HISTORY_TURNS)
-    const size = async (its: Item[], h: History) => (await llm.count([libraryPrompt({ items: its, question, history: h, now: now(), spelling })]))[0]
+    const size = async (its: Item[], h: History) => (await llm.count([libraryPrompt({ items: its, question, history: h, now: now(), spelling, prep })]))[0]
     // earlier turns go oldest first until they take at most a quarter of the room
     while (recent.length && (await size([], recent)) - (await size([], [])) > total / 4) recent = recent.slice(1)
     const base = await size([], recent)
@@ -102,7 +104,7 @@ export function hookConversations(p: Deps) {
   }
 
   /** A resumed question keeps its saved turn and context. */
-  function ask(id: string | null, raw: string, o: { scope?: string[] } = {}, resume?: number): { id: string; done: Promise<void> } {
+  function ask(id: string | null, raw: string, o: { scope?: string[]; strictScope?: boolean } = {}, resume?: number): { id: string; done: Promise<void> } {
     const question = raw.trim().slice(0, 4000)
     if (id && !p.library.conversation(id)) throw new Error('Conversation not found')
     if (id && running.has(id)) throw new Error('An answer is already running')
@@ -113,12 +115,15 @@ export function hookConversations(p: Deps) {
     const chips = attachContext(conversation.chips, conversation.draftChips)
     const scope = p.library.scope(chips) ?? o.scope
     const single = singleOf(chips)
+    const anchor = single && !o.strictScope ? p.store.meeting(single) : undefined
+    const prep = anchor && canPrep(anchor) ? anchor : undefined
     const all = turns(cid)
     // asking again after a failure replaces the failed turn
     while (all.at(-1)?.status === 'failed') all.pop()
     // only full answers follow on: a stopped one may be cut mid-sentence
     const done = all.filter((t) => t.status === 'done' && t.answer)
-    const history = done.map((t) => ({ question: t.question, answer: t.answer }))
+    // Earlier versions answered an empty calendar note without looking up past meetings.
+    const history = done.map(t => ({ question: t.question, answer: prep && !t.sources.length ? '' : t.answer }))
     const turn: ConversationTurn = resume === undefined
       ? { id: p.library.addTurn(cid, question, now(), p.waitsForModel()), question, answer: '', status: 'waiting', sources: [], scope: p.library.describe(chips) }
       : all.find(t => t.id === resume)!
@@ -137,7 +142,7 @@ export function hookConversations(p: Deps) {
       if (wait <= 0) flush(); else timer = setTimeout(flush, wait)
     }
     let written = '', completed: string | undefined
-    const job = single ? (async () => {
+    const job = single && !prep ? (async () => {
       for await (const text of askMeeting(p, single, question, history, {
         signal: ac.signal,
         onStart: () => { p.library.startTurn(turn.id); turn.status = 'answering'; later() },
@@ -152,15 +157,24 @@ export function hookConversations(p: Deps) {
       p.library.startTurn(turn.id)
       turn.status = 'answering'; turn.step = { kind: 'searching' }; later()
       try {
-        const got = await retrieve(p, question, { now: now(), scope, context: done.at(-1)?.question, follow: followOn(done.at(-1)) })
+        const candidates = prep ? prepItems(p.store, prep, meetingHistory(p.store, prep, now()), question)
+          : (await retrieve(p, question, { now: now(), scope, context: done.at(-1)?.question, follow: followOn(done.at(-1)) })).items
+        if (prep) {
+          const matched = new Map(candidates.filter(i => i.meetingId !== prep.id).map(i => [i.meetingId, i]))
+          turn.scope = [...p.library.describe(chips), ...Array.from(matched.values(), i => ({ kind: 'meeting' as const, id: i.meetingId, title: i.title, startedAt: i.startedAt }))]
+          if (!candidates.length && (question === t('Prep me for this meeting') || /\b(prep(?:are|aration)?|brief(?:ing)?|past|prior|previous|last time)\b/i.test(question))) {
+            completed = t('No matching past notes yet. You can add agenda points in My notes.')
+            return
+          }
+        }
         if (p.model.needsLoad?.()) { turn.step = { kind: 'loading' }; later() }
         const llm = await p.model.llm(signal)
         // the names of every meeting found, spelled right
-        const words = got.items.map((i) => p.store.meeting(i.meetingId)).filter((m) => !!m).map((m) => meetingWords(m))
+        const words = candidates.map((i) => p.store.meeting(i.meetingId)).filter((m) => !!m).map((m) => meetingWords(m))
         // the person's jargon too, found meetings or none
         const { jargon } = meetingWords({ title: '', titleSource: 'generic', attendees: [] })
         const spelling = spellingLine({ title: '', names: words.flatMap((w) => w.names), companies: words.flatMap((w) => w.companies), ...(jargon ? { jargon } : {}) })
-        const fitted = await fit(llm, got.items, question, history, spelling)
+        const fitted = await fit(llm, candidates, question, history, spelling, prep)
         const items = byMeeting(fitted.items), recent = fitted.history
         turn.sources = items.map((i, k): LibrarySource => {
           const source: LibrarySource = { n: k + 1, meetingId: i.meetingId, title: i.title, startedAt: i.startedAt, atMs: i.atMs, excerpt: i.text, ...(i.screenAtMs == null ? {} : { screenAtMs: i.screenAtMs }) }
@@ -177,7 +191,7 @@ export function hookConversations(p: Deps) {
         // the sources go out at once, so citations become links as they are written
         if (!over) flush()
         if (signal.aborted) return
-        const answer = await llm.chat(libraryPrompt({ items, question, history: recent, now: now(), spelling }), (t) => {
+        const answer = await llm.chat(libraryPrompt({ items, question, history: recent, now: now(), spelling, prep }), (t) => {
           if (signal.aborted) return
           written += t; turn.answer = withoutPreamble(written, { streaming: true }); later()
         }, { maxTokens: ANSWER_TOKENS })
@@ -198,7 +212,7 @@ export function hookConversations(p: Deps) {
         turn.status = ac.signal.aborted ? 'stopped' : 'done'
         turn.step = undefined
         const cited = new Set(citedIn(turn.answer))
-        p.library.setTurn(turn.id, turn.answer, turn.status === 'stopped', turn.sources.filter((s) => cited.has(s.n)))
+        p.library.setTurn(turn.id, turn.answer, turn.status === 'stopped', turn.sources.filter((s) => cited.has(s.n)), prep ? turn.scope : undefined)
       } catch (e) {
         console.error('answering a question across meetings failed', e)
         turn.status = 'failed'
@@ -238,12 +252,13 @@ export function hookConversations(p: Deps) {
       const c = p.library.conversation(id)
       if (!c || p.waitsForModel() || p.waitsForMeeting() || p.warmAllowed?.() === false) return
       const single = singleOf(attachContext(c.chips, c.draftChips))
-      if (!single || now() - (warmed.get(single) ?? -Infinity) < WARM_AGAIN_MS) return
+      const anchor = single && p.store.meeting(single)
+      if (!single || (anchor && canPrep(anchor)) || now() - (warmed.get(single) ?? -Infinity) < WARM_AGAIN_MS) return
       warmed.set(single, now())
       void warmMeeting(p, single).catch((e) => console.error('reading a meeting in ahead failed', e))
     },
     forgetMeeting(id: string) {
-      for (const [cid, ac] of running) if (p.library.scope(p.library.conversation(cid)?.chips ?? [])?.includes(id)) ac.abort()
+      for (const [cid, ac] of running) if (p.library.scope(p.library.conversation(cid)?.chips ?? [])?.includes(id) || turns(cid).at(-1)?.scope?.some(c => c.kind === 'meeting' && c.id === id)) ac.abort()
     },
     stop(id: string) { running.get(id)?.abort() },
     rename(id: string, raw: string) {
@@ -268,7 +283,7 @@ export function hookConversations(p: Deps) {
       if (p.waitsForMeeting()) return { unavailable: 'recording' }
       const cid = p.library.current(chips, true)
       try {
-        const { done } = ask(cid, question)
+        const { done } = ask(cid, question, { strictScope: true })
         let timer: NodeJS.Timeout | undefined
         await Promise.race([done, new Promise<void>((r) => { timer = setTimeout(() => { running.get(cid)?.abort(); r() }, o.timeoutMs ?? 120_000) })])
         clearTimeout(timer)

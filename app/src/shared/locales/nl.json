@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Vergadering voorbereiden",
+  "Prep me for this meeting": "Bereid me voor op deze vergadering",
+  "Previous meetings": "Eerdere vergaderingen",
+  "Same meeting title": "Dezelfde vergadertitel",
+  "All attendees": "Alle deelnemers",
+  "Show fewer": "Minder tonen",
+  "No matching past notes yet. You can add agenda points in My notes.": "Er zijn nog geen overeenkomende eerdere notities. Voeg agendapunten toe onder Mijn notities.",
   "Choose an Ask model": "Kies een model voor vragen",
   "Add local GGUF…": "Lokaal GGUF-bestand toevoegen…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Het model kon niet worden geladen. Kies een compatibel GGUF-chatmodel.",

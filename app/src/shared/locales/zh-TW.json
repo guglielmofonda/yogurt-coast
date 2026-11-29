@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "會前準備",
+  "Prep me for this meeting": "幫我準備這場會議",
+  "Previous meetings": "過往會議",
+  "Same meeting title": "會議標題相同",
+  "All attendees": "所有與會者",
+  "Show fewer": "收合",
+  "No matching past notes yet. You can add agenda points in My notes.": "尚無符合的舊筆記。你可以在「我的筆記」中加上議程。",
   "Choose an Ask model": "選擇問答模型",
   "Add local GGUF…": "加入本機 GGUF…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "無法載入此模型。請選擇相容的 GGUF 聊天模型。",

@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Pregătire pentru întâlnire",
+  "Prep me for this meeting": "Pregătește-mă pentru această întâlnire",
+  "Previous meetings": "Întâlniri anterioare",
+  "Same meeting title": "Același titlu al întâlnirii",
+  "All attendees": "Toți participanții",
+  "Show fewer": "Afișează mai puține",
+  "No matching past notes yet. You can add agenda points in My notes.": "Nu există încă notițe anterioare potrivite. Poți adăuga subiecte pe ordinea de zi în notițele tale.",
   "Choose an Ask model": "Alege un model pentru întrebări",
   "Add local GGUF…": "Adaugă un fișier GGUF local…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Modelul nu a putut fi încărcat. Alege un model de conversație GGUF compatibil.",

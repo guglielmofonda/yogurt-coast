@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "Підготовка до зустрічі",
+  "Prep me for this meeting": "Підготуй мене до цієї зустрічі",
+  "Previous meetings": "Попередні зустрічі",
+  "Same meeting title": "Така сама назва зустрічі",
+  "All attendees": "Усі учасники",
+  "Show fewer": "Показати менше",
+  "No matching past notes yet. You can add agenda points in My notes.": "Відповідних попередніх нотаток поки немає. Ви можете додати питання порядку денного у свої нотатки.",
   "Choose an Ask model": "Вибрати модель для запитань",
   "Add local GGUF…": "Додати локальний файл GGUF…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "Не вдалося завантажити модель. Виберіть сумісну модель чату у форматі GGUF.",

@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "التحضير للاجتماع",
+  "Prep me for this meeting": "حضّرني لهذا الاجتماع",
+  "Previous meetings": "الاجتماعات السابقة",
+  "Same meeting title": "عنوان الاجتماع نفسه",
+  "All attendees": "كل الحاضرين",
+  "Show fewer": "عرض أقل",
+  "No matching past notes yet. You can add agenda points in My notes.": "لا توجد ملاحظات سابقة مطابقة حتى الآن. يمكنك إضافة نقاط جدول الأعمال في ملاحظاتي.",
   "Choose an Ask model": "اختر نموذجًا للأسئلة",
   "Add local GGUF…": "إضافة ملف GGUF محلي…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "تعذّر تحميل النموذج. اختر نموذج دردشة متوافقًا بصيغة GGUF.",

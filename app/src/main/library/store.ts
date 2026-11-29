@@ -267,8 +267,8 @@ export class Library {
       this.db.exec('RELEASE ask_turn'); return id
     } catch (e) { this.db.exec('ROLLBACK TO ask_turn; RELEASE ask_turn'); throw e }
   }
-  setTurn(id: number, answer: string, stopped: boolean, sources: LibrarySource[]) {
-    this.db.prepare('UPDATE conversation_turns SET answer = ?, stopped = ?, sources = ?, waiting_model = 0 WHERE id = ?').run(answer, stopped ? 1 : 0, JSON.stringify(sources), id)
+  setTurn(id: number, answer: string, stopped: boolean, sources: LibrarySource[], scope?: ContextTarget[]) {
+    this.db.prepare('UPDATE conversation_turns SET answer = ?, stopped = ?, sources = ?, waiting_model = 0, scope = coalesce(?,scope) WHERE id = ?').run(answer, stopped ? 1 : 0, JSON.stringify(sources), scope ? JSON.stringify(scope) : null, id)
   }
   waitingTurns(): Array<{ conversationId: string; id: number; question: string }> {
     return (this.db.prepare('SELECT conversation_id, id, question FROM conversation_turns WHERE waiting_model = 1 ORDER BY id').all() as Row[])

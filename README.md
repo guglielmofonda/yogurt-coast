@@ -57,6 +57,7 @@ Home shows the next four days from your selected calendars, followed by your not
 | --- | --- |
 | Bring existing Granola notes with you | On the Meetings home screen, choose **Import from Granola** and select the downloaded ZIP or CSV. Review the counts, then choose **Import notes**. [Migration guide](docs/README.md#bring-your-granola-notes-into-yogurt) |
 | Revisit a slide or demo | Open **Screenshots**. Browse by capture time or click an image to enlarge it. |
+| Prep for a meeting | Open an upcoming meeting on Home. **Meeting prep** shows earlier notes with the same attendees, including imported notes with a matching recurring title. Choose **Prep me for this meeting** for a local brief with sources, follow-ups and questions to ask. |
 | Ask about a decision | Open **Ask**. Click the model name beside Send to switch installed models or add a compatible local GGUF chat model. Ask remembers your choice on this device. Auto uses Yogurt’s recommended model. Hover for the exact file and load status. Answers can cite transcripts and screenshots. |
 | Choose your calendars | Open **Agenda → Calendars** and check the calendars you want. Google and iCloud accounts already in Apple Calendar work here. |
 | Give your agent read access | Enable **Settings → AI apps → Let AI apps read your meetings**. Connect Codex locally or Hermes over SSH with the read-only MCP helper. [Agent setup](docs/README.md#connect-an-agent) |

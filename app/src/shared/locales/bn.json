@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "সভার প্রস্তুতি",
+  "Prep me for this meeting": "এই সভার জন্য আমাকে প্রস্তুত করুন",
+  "Previous meetings": "আগের সভাগুলি",
+  "Same meeting title": "সভার শিরোনাম একই",
+  "All attendees": "সব অংশগ্রহণকারী",
+  "Show fewer": "কম দেখান",
+  "No matching past notes yet. You can add agenda points in My notes.": "মিল আছে এমন আগের নোট পাওয়া যায়নি। আমার নোটে আলোচ্য বিষয় যোগ করতে পারেন।",
   "Choose an Ask model": "প্রশ্নের জন্য মডেল বাছুন",
   "Add local GGUF…": "স্থানীয় GGUF যোগ করুন…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "মডেলটি লোড করা যায়নি। একটি উপযুক্ত GGUF চ্যাট মডেল বাছুন।",

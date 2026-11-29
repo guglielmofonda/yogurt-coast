@@ -1,4 +1,11 @@
 {
+  "Meeting prep": "会前准备",
+  "Prep me for this meeting": "帮我准备这次会议",
+  "Previous meetings": "以往会议",
+  "Same meeting title": "会议标题相同",
+  "All attendees": "所有参会人",
+  "Show fewer": "收起",
+  "No matching past notes yet. You can add agenda points in My notes.": "尚无匹配的历史笔记。你可以在“我的笔记”中添加议题。",
   "Choose an Ask model": "选择问答模型",
   "Add local GGUF…": "添加本地 GGUF…",
   "Couldn’t load this model. Choose a GGUF model for text generation.": "无法加载此模型。请选择兼容的 GGUF 聊天模型。",
