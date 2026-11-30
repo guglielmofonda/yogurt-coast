@@ -7,7 +7,7 @@ import { ActionTooltipPopup } from './ActionTooltipPopup'
 import { useSidebarPeek } from '../useSidebarPeek'
 import * as Sidebar from '@animate-ui/react/primitives/sidebar'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, Search, SidebarToggle } from './Icons'
+import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, UsersRound, Search, SidebarToggle } from './Icons'
 import type { MeetingView, Folder, WidgetView } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { command, keys, onMac } from '../keys'
@@ -38,7 +38,7 @@ export function Workspace({ route, meeting, folders, go, back, forward, search, 
   const sidebarTransition = { duration: sidebarMotion ? 0.2 : 0, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }
   const note = route.startsWith('/note/')
   // a saved chat (/chat/<id>) is still under Chat
-  const section = route.startsWith('/settings/') ? '/settings' : route.startsWith('/chat/') ? '/chat' : route
+  const section = route.startsWith('/settings/') ? '/settings' : route.startsWith('/chat/') ? '/chat' : route.startsWith('/people/') ? '/people' : route
   const returnToRecording = recording?.kind === 'recording' && route !== `/note/${recording.meetingId}`
   useEffect(() => {
     const ask = () => {
@@ -63,13 +63,14 @@ export function Workspace({ route, meeting, folders, go, back, forward, search, 
     return () => { off(); window.removeEventListener('keydown', key) }
   }, [route, go])
   const links = [
-    { route: '', label: t('Meetings'), Icon: MeetingFile },
-    { route: '/chat', label: t('Ask'), Icon: AskBubble },
+    { route: '', testId: 'nav-home', label: t('Meetings'), Icon: MeetingFile },
+    { route: '/people', testId: 'nav-people', label: t('People'), Icon: UsersRound },
+    { route: '/chat', testId: 'nav-chat', label: t('Ask'), Icon: AskBubble },
   ]
   const folder = route.startsWith('/folder/') ? folders?.find((s) => route === `/folder/${s.id}`) : undefined
   const current = links.find((link) => link.route === section) ?? (route.startsWith('/folder/') ? { label: folder?.name ?? t('Folder') } : undefined)
   const label = note ? (meeting && route === `/note/${meeting.id}` ? meeting.title : t('Meeting')) : route.startsWith('/settings') ? t('Settings') : route === '/trash' ? t('Trash') : current?.label ?? t('Meetings')
-  const nav = (link: typeof links[number]) => <button key={link.route} data-testid={link.route === '' ? 'nav-home' : 'nav-chat'}
+  const nav = (link: typeof links[number]) => <button key={link.route} data-testid={link.testId}
     data-sidebar="menu-button" aria-label={link.label} className="workspace-nav" aria-current={section === link.route || link.route === '' && route === '/meetings' ? 'page' : undefined} onClick={() => navigate(link.route)}>
     <link.Icon size={16} aria-hidden="true" /><span>{link.label}</span>
   </button>

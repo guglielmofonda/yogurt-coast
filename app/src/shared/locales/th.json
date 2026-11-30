@@ -1,4 +1,8 @@
 {
+  "Search people": "ค้นหาบุคคล",
+  "No people yet": "ยังไม่มีรายชื่อบุคคล",
+  "People appear here when you add attendees to a note or select a calendar with invitees.": "รายชื่อจะแสดงที่นี่เมื่อคุณเพิ่มผู้เข้าร่วมในบันทึกหรือเลือกปฏิทินที่มีผู้ได้รับเชิญ",
+  "Calendar match": "ตรงกับปฏิทิน",
   "Meeting prep": "เตรียมการประชุม",
   "Prep me for this meeting": "ช่วยฉันเตรียมตัวสำหรับการประชุมนี้",
   "Previous meetings": "การประชุมที่ผ่านมา",

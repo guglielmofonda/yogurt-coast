@@ -1,4 +1,5 @@
-import { meetingHistory } from './meetingPrep'
+import { canPrep, meetingHistory } from './meetingPrep'
+import { peopleCalendarRange, peopleDirectory } from './peopleDirectory'
 import { askModelId, inspectAskFile } from './askModels'
 import { createGoogleCalendar } from './googleCalendar'
 import { browserGrant, desktopClient, GoogleFailure } from './googleCalendar/oauth'
@@ -54,7 +55,7 @@ import { trayWindowEnd } from './trayMenu'
 import { SetupController } from './setup'
 import { fakeMeasure, measureSpeed, speedClipPath, speedStore } from './asr/speedCheck'
 import { vadModelPath, whisperServerPath } from './asr/server'
-import { openStore, type Store } from './store'
+import { openStore, type Meeting, type Store } from './store'
 import { calendars, eventIds, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
@@ -762,9 +763,20 @@ app.whenReady().then(() => {
   }, 'enhance')))
   setup.onNotesModel(() => { queue.modelArrived(); conversations.refresh() })
   // chat across meetings: every finished meeting chunked and embedded in the background, last in the queue
+  const directoryAt = async (at: number) => {
+    const { from, to } = peopleCalendarRange(at), unavailable: string[] = []
+    const events = await upcoming(from, to, undefined, unavailable, { fullRange: true })
+    const status = calendarStatus()
+    const denied = status === 'denied' && !!loadSettings(settingsFile).selectedCalendarIds?.length
+    return peopleDirectory(store, events, at, denied || status === 'error' || unavailable.length > 0)
+  }
+  const directoryNow = () => isFake() ? fakeNow() : Date.now()
+  ipcMain.handle('people:list', () => directoryAt(directoryNow()))
+  const prepHistory = async (meeting: Meeting, at: number) =>
+    canPrep(meeting) ? meetingHistory(store, meeting, at, await directoryAt(at)) : []
   ipcMain.handle('meetings:history', (_e, id: unknown) => {
     const meeting = isId(id) && store.meeting(id)
-    return meeting ? meetingHistory(store, meeting) : []
+    return meeting ? prepHistory(meeting, directoryNow()) : []
   })
   const library = new Library(store.db)
   const indexer = createIndexer({ store, library, embedder, queue })
@@ -921,7 +933,7 @@ app.whenReady().then(() => {
   })
   // Both Ask surfaces share saved conversations and the same recording-first model queue.
   const conversations = hookConversations({
-    store, library, indexer, embedder, queue,
+    prepHistory, store, library, indexer, embedder, queue,
     model: { llm: signal => model.llm(signal, setup.askPath()), needsLoad: () => model.needsLoad(setup.askPath()) },
     send: (v) => {
       win?.webContents.send('conversations:changed', v)

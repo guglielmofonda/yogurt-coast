@@ -31,6 +31,7 @@ export const titleOf = (q: string) => {
 
 type Deps = {
   store: Pick<Store, 'meeting' | 'notes' | 'segments' | 'segmentHits' | 'speakerOrder' | 'db' | 'ownEmails' | 'screenTexts'>; library: Library; indexer: Pick<Indexer, 'ensure' | 'vectors'>; embedder: Pick<Embedder, 'query' | 'ready'>
+  prepHistory?: (target: Meeting, at: number) => Promise<ReturnType<typeof meetingHistory>>
   queue: Pick<Queue, 'enqueue'>; model: Pick<NotesModel, 'llm'> & Partial<Pick<NotesModel, 'needsLoad'>>
   send: (v: ConversationView) => void
   sendList: (l: ConversationSummary[]) => void
@@ -157,7 +158,7 @@ export function hookConversations(p: Deps) {
       p.library.startTurn(turn.id)
       turn.status = 'answering'; turn.step = { kind: 'searching' }; later()
       try {
-        const candidates = prep ? prepItems(p.store, prep, meetingHistory(p.store, prep, now()), question)
+        const candidates = prep ? prepItems(p.store, prep, p.prepHistory ? await p.prepHistory(prep, now()) : meetingHistory(p.store, prep, now()), question)
           : (await retrieve(p, question, { now: now(), scope, context: done.at(-1)?.question, follow: followOn(done.at(-1)) })).items
         if (prep) {
           const matched = new Map(candidates.filter(i => i.meetingId !== prep.id).map(i => [i.meetingId, i]))

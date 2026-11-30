@@ -1,4 +1,8 @@
 {
+  "Search people": "搜索人员",
+  "No people yet": "暂无人员",
+  "People appear here when you add attendees to a note or select a calendar with invitees.": "将参与者添加到笔记或选择含有受邀人的日历后，他们便会显示在这里。",
+  "Calendar match": "日历匹配",
   "Meeting prep": "会前准备",
   "Prep me for this meeting": "帮我准备这次会议",
   "Previous meetings": "以往会议",

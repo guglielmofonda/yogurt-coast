@@ -1,0 +1,31 @@
+.people-page { position: absolute; inset: 52px 0 0; overflow-y: auto; }
+.people-content { width: min(100%, 780px); margin-inline: auto; padding: 34px clamp(18px, 4vw, 48px) 60px; }
+.people-header, .people-search, .people-back, .people-meta > span { display: flex; align-items: center; gap: 8px; }
+.people-header { gap: 14px; margin-bottom: 20px; }
+.people-header h1 { margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.people-header h1:focus { outline: none; }
+.people-header p { margin: 2px 0 0; overflow-wrap: anywhere; color: var(--muted); font-size: 13px; }
+.people-header .people-portrait { width: 44px; height: 44px; border-radius: 12px; font-size: 16px; }
+.people-search { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; color: var(--muted); margin-bottom: 14px; }
+.people-search:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+.people-search input { flex: 1; min-width: 0; outline: none; font-size: 13px; color: var(--ink); }
+.people-content ul { padding: 0; margin: 0; list-style: none; }
+.people-content li + li { border-top: 1px solid var(--line); }
+.people-row { display: flex; align-items: center; gap: 12px; padding: 10px 7px; width: 100%; text-align: start; border-radius: 6px; color: var(--muted); }
+.people-row:hover, .people-row:focus-visible, .people-back:hover { background: var(--control-hover); }
+.people-row .person-initials, .people-portrait { color: var(--ink); background: var(--control); }
+.people-copy { display: grid; min-width: 0; gap: 2px; flex: 1; }
+.people-copy strong, .people-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-copy strong { color: var(--ink); font-size: 14px; font-weight: 550; }
+.people-copy small, .people-meta, .people-row time { color: var(--muted); font-size: 12px; }
+.people-meta { display: grid; gap: 2px; justify-items: end; text-align: end; }
+.people-meta small { font-size: 11px; }
+.people-row time { text-align: end; }
+.people-back, .people-more { font-size: 13px; border-radius: 5px; padding: 4px; margin-bottom: 12px; color: var(--muted); }
+.people-more { margin: 8px 0 0; color: var(--accent); }
+.people-content section { margin-top: 24px; }
+.people-content h2 { font-size: 14px; font-weight: 600; }
+.people-content h2 span { color: var(--muted); font-weight: 400; margin-inline-start: 4px; }
+.people-empty { margin: 30px 0; font-size: 13px; color: var(--muted); }
+.people-empty h2 { margin: 8px 0; color: var(--ink); }
+.people-empty .workspace-button { margin-top: 12px; }

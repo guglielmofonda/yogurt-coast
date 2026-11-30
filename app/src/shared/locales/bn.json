@@ -1,4 +1,8 @@
 {
+  "Search people": "ব্যক্তি খুঁজুন",
+  "No people yet": "এখনও কেউ নেই",
+  "People appear here when you add attendees to a note or select a calendar with invitees.": "কোনো নোটে অংশগ্রহণকারী যোগ করলে বা আমন্ত্রিত ব্যক্তি আছে এমন ক্যালেন্ডার বেছে নিলে তাঁরা এখানে দেখা যাবেন।",
+  "Calendar match": "ক্যালেন্ডারের সঙ্গে মিল",
   "Meeting prep": "সভার প্রস্তুতি",
   "Prep me for this meeting": "এই সভার জন্য আমাকে প্রস্তুত করুন",
   "Previous meetings": "আগের সভাগুলি",

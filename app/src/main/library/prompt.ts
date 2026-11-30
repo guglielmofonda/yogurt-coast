@@ -52,7 +52,7 @@ export function byMeeting(items: Item[]): Item[] {
 }
 
 /** each meeting's heading, then its numbered parts */
-const prepLabels = { agenda: 'Current agenda', attendee: 'Earlier note with a matching attendee', title: 'Earlier note with a matching recurring title only' }
+const prepLabels = { agenda: 'Current agenda', attendee: 'Earlier note with a matching attendee', calendar: 'Earlier note matched by event title and time to a calendar invitation', title: 'Earlier note with a matching recurring title only' }
 
 function sourcesText(items: Item[]): string {
   const meetings = new Set(items.map((i) => i.meetingId)).size

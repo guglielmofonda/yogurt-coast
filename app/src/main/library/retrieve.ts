@@ -20,7 +20,7 @@ const OVERVIEW_CHUNKS = 4
 const EACH = 50
 
 /** a piece the answer can use and cite: a chunk of transcript (atMs: where it starts) or a meeting's notes (atMs null) */
-export type Item = { meetingId: string; title: string; startedAt: number; atMs: number | null; screenAtMs?: number; prepEvidence?: 'agenda' | 'attendee' | 'title'; text: string; transcriptRange?: { startMs: number; endMs: number } }
+export type Item = { meetingId: string; title: string; startedAt: number; atMs: number | null; screenAtMs?: number; prepEvidence?: 'agenda' | 'attendee' | 'calendar' | 'title'; text: string; transcriptRange?: { startMs: number; endMs: number } }
 export type Retrieved = { kind: Kind; filters: Filters; items: Item[] }
 
 /** words that say nothing about what to find */

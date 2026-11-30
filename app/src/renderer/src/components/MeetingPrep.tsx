@@ -63,7 +63,7 @@ export function MeetingPrep({ meeting, hasAgenda, onBrief }: { meeting: MeetingV
           <button type="button" className="prep-note" onClick={() => window.yogurt.nav.go(`/note/${m.id}`)}>
             <span className="prep-date">{dayLabel(m.startedAt)}</span><span className="prep-note-copy">
               <strong>{m.title || t('Untitled meeting')}</strong>{m.preview && <span>{m.preview}</span>}
-              <small>{m.match === 'title' ? t('Same meeting title') : options.filter(p => m.people.includes(searchPersonKey(p))).map(p => p.name || p.email).join(', ')}</small>
+              <small>{m.match === 'title' ? t('Same meeting title') : m.match === 'calendar' ? t('Calendar match') : options.filter(p => m.people.includes(searchPersonKey(p))).map(p => p.name || p.email).join(', ')}</small>
             </span><ArrowUpRight size={14} aria-hidden="true" />
           </button></li>)}</ul>
         {rows.length > 3 && <button type="button" className="prep-show" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? t('Show fewer') : t('Show All')}</button>}

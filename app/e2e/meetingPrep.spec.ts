@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 
 test('prep opens earlier notes from an upcoming meeting and keeps their sources in follow-up answers', async ({}, info) => {
   const profile = mkdtempSync(join(tmpdir(), 'yogurt-prep-'))
-  const app = await electron.launch({args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile }})
+  const app = await electron.launch({args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_FAKE_SELECTED_CALENDARS: '', YOGURT_USER_DATA: profile }})
   try {
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()

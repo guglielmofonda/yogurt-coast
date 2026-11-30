@@ -29,7 +29,11 @@ export type FolderMeetingChoice = Pick<Meeting, 'id' | 'title' | 'startedAt'> & 
 export type MeetingCard = StoredMeetingCard & { paused?: true }
 
 /** What the window sees of the app: window.yogurt (the preload bridge, contextIsolation on) */
-export type PrepMeeting = { id: string; title: string; startedAt: number; preview: string; people: string[]; match: 'attendee' | 'title' }
+export type PersonMeeting = { title: string; at: number; noteId?: string; eventId?: string; preview?: string; finished?: boolean }
+export type PersonRecord = Person & { id: string; upcoming: string[]; previous: Array<{ key: string; match: 'attendee' | 'calendar' | 'title' }> }
+export type PeopleDirectory = { people: PersonRecord[]; meetings: Record<string, PersonMeeting>; calendarIncomplete: boolean }
+
+export type PrepMeeting = { id: string; title: string; startedAt: number; preview: string; people: string[]; match: 'attendee' | 'calendar' | 'title' }
 export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error' | 'done' }
 
 export type YogurtApi = {
@@ -333,6 +337,7 @@ export type YogurtApi = {
     setSpoken(v: import('./spoken').Spoken): Promise<void>
   }
   /** finds meetings by date, title, attendees, folders, transcript and notes; nothing typed: the latest. folder: only the meetings in it */
+  people: { list(): Promise<PeopleDirectory> }
   search: { query(q: string, folder?: string, people?: Person[]): Promise<SearchResult[]>; people(): Promise<Person[]> }
   /** named folders of meetings; a meeting can be in several, and deleting a folder keeps its meetings */
   folders: {

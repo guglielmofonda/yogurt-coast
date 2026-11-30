@@ -1,4 +1,8 @@
 {
+  "Search people": "人を検索",
+  "No people yet": "まだ誰もいません",
+  "People appear here when you add attendees to a note or select a calendar with invitees.": "ノートに参加者を追加するか、招待者のいるカレンダーを選ぶと、ここに表示されます。",
+  "Calendar match": "カレンダーと一致",
   "Meeting prep": "会議の準備",
   "Prep me for this meeting": "この会議の準備を手伝って",
   "Previous meetings": "過去の会議",
