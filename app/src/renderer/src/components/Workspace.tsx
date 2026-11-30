@@ -7,7 +7,7 @@ import { ActionTooltipPopup } from './ActionTooltipPopup'
 import { useSidebarPeek } from '../useSidebarPeek'
 import * as Sidebar from '@animate-ui/react/primitives/sidebar'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, UsersRound, Search, SidebarToggle } from './Icons'
+import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, UsersRound, SlidersHorizontal, Search, SidebarToggle } from './Icons'
 import type { MeetingView, Folder, WidgetView } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { command, keys, onMac } from '../keys'
@@ -66,6 +66,7 @@ export function Workspace({ route, meeting, folders, go, back, forward, search, 
     { route: '', testId: 'nav-home', label: t('Meetings'), Icon: MeetingFile },
     { route: '/people', testId: 'nav-people', label: t('People'), Icon: UsersRound },
     { route: '/chat', testId: 'nav-chat', label: t('Ask'), Icon: AskBubble },
+    { route: '/automations', testId: 'nav-automations', label: t('Automations'), Icon: SlidersHorizontal },
   ]
   const folder = route.startsWith('/folder/') ? folders?.find((s) => route === `/folder/${s.id}`) : undefined
   const current = links.find((link) => link.route === section) ?? (route.startsWith('/folder/') ? { label: folder?.name ?? t('Folder') } : undefined)

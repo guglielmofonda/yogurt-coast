@@ -147,10 +147,10 @@ describe('backup merge', () => {
 
   it('knows every table that holds a meeting\'s rows, and every table is one of them', () => {
     const s = fresh()
-    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'coast_screen_text', 'folder_meetings', 'library_chunks', 'library_sources', 'notes', 'segments', 'transcription_drafts'])
+    expect(meetingTables(s.db).map((t) => t.table).sort()).toEqual(['chat_turns', 'coast_screen_review', 'coast_screen_text', 'folder_meetings', 'library_chunks', 'library_sources', 'meeting_tags', 'notes', 'segments', 'transcription_drafts'])
     // a new table that is not tied to a meeting would be left out of backups: decide what a backup does with it, then list it here
     const all = (s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'").all() as Array<{ name: string }>).map((r) => r.name)
-    expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['companion_changes', 'companion_devices', 'companion_meta', 'conversation_turns', 'conversations', 'folders', 'own_emails', 'people'])
+    expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['automation_receipts', 'automation_rules', 'companion_changes', 'companion_devices', 'companion_meta', 'conversation_turns', 'conversations', 'folders', 'own_emails', 'people'])
     // The companion's tables are this Mac's own (its paired phone, what that phone has fetched): never carried.
     // Own addresses merge by email, like the people records. The remaining tables are carried on their own: a conversation and every turn of it, and folders (test/folders.test.ts)
     expect(carriedTables(s.db)).toEqual([{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }])
@@ -411,6 +411,28 @@ it('backs up and restores meetings without audio, retaining text, folders and pe
   expect(into.search('launch plan', 10).map(h => h.meetingId)).toContain(absent.id)
 })
 
+
+it('exports only the approved crop and its text after reviewing earlier screenshots', async () => {
+  const from = fresh(), into = fresh(), source = tmp(), dest = tmp(), zip = join(tmp(), 'review.zip')
+  const note = fill(from, 'Weekly review', 'plan')
+  const folder = join(source, note.id, 'coast')
+  const privateFrame = '1780000000000-11.png', slides = '1780000005000-12.png'
+  mkdirSync(join(folder, 'reviewed'), { recursive: true })
+  writeFileSync(join(folder, privateFrame), 'earlier calendar')
+  writeFileSync(join(folder, slides), 'uncropped desktop')
+  writeFileSync(join(folder, 'reviewed', slides), 'approved slides')
+  from.saveScreenText(note.id, privateFrame, 1780000000000, 'private appointment')
+  from.markScreen(note.id, privateFrame, 'hidden')
+  from.markScreen(note.id, slides, 'cropped')
+  from.saveScreenText(note.id, slides, 1780000005000, 'visible chart')
+  await exportBackup({ db: from.db, meetingsDir: source, out: zip, appVersion: 'test' })
+  expect(await importBackup({ db: into.db, meetingsDir: dest, zip })).toEqual({ ok: true, added: 1, skipped: 0 })
+  const restored = join(dest, note.id, 'coast')
+  expect(readdirSync(restored)).toEqual([slides])
+  expect(readFileSync(join(restored, slides), 'utf8')).toBe('approved slides')
+  expect(into.screenReviews(note.id).get(slides)).toBe('shared')
+  expect(into.screenTexts(note.id).map(s => s.text)).toEqual(['visible chart'])
+})
 
 it('still exports saved text if recording deletion races with copying its files', async () => {
   const from = fresh(), into = fresh(), root = tmp(), meetingsDir = join(root, 'meetings')

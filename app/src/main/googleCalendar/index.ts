@@ -5,7 +5,7 @@ import { loadSettings, updateSettings } from '../settings'
 import { GoogleFailure, tokenRequest, type GoogleClient, type Token } from './oauth'
 
 type GoogleCal = { id: string; summary?: string; summaryOverride?: string; backgroundColor?: string; primary?: boolean; deleted?: boolean }
-type Event = { id: string; iCalUID?: string; summary?: string; status?: string; start?: { dateTime?: string }; end?: { dateTime?: string }
+type Event = { id: string; recurringEventId?: string; iCalUID?: string; summary?: string; status?: string; start?: { dateTime?: string }; end?: { dateTime?: string }
   hangoutLink?: string; location?: string; description?: string; conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] }
   attendees?: { displayName?: string; email?: string; self?: boolean; responseStatus?: string }[] }
 type SavedCalendar = { id: string; name: string; color?: string }
@@ -87,12 +87,12 @@ export function createGoogleCalendar(d: Options) {
   async function readEvents(s: SavedGoogle, cal: SavedCalendar, from: number, to: number, signal: AbortSignal): Promise<RawEvent[]> {
     const rows = await authorized(s, token => pages<Event>(`/calendars/${encodeURIComponent(cal.id)}/events`, {
       timeMin: new Date(from).toISOString(), timeMax: new Date(to).toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '2500',
-      fields: 'nextPageToken,items(id,iCalUID,summary,status,start(dateTime),end(dateTime),location,description,hangoutLink,conferenceData(entryPoints(entryPointType,uri)),attendees(self,displayName,email,responseStatus))',
+      fields: 'nextPageToken,items(id,iCalUID,recurringEventId,summary,status,start(dateTime),end(dateTime),location,description,hangoutLink,conferenceData(entryPoints(entryPointType,uri)),attendees(self,displayName,email,responseStatus))',
     }, token, signal))
     return rows.flatMap(e => {
       if (!e.id || !e.start?.dateTime || !e.end?.dateTime || e.status === 'cancelled') return []
       const people = e.attendees ?? [], self = people.find(p => p.self)
-      return [{ id: localId(cal.id + '/' + e.id), externalId: e.iCalUID || e.id, title: e.summary || '', start: e.start.dateTime, end: e.end.dateTime,
+      return [{ id: localId(cal.id + '/' + e.id), externalId: e.iCalUID || e.id, ...(e.recurringEventId ? { seriesId: e.iCalUID || e.recurringEventId } : {}), title: e.summary || '', start: e.start.dateTime, end: e.end.dateTime,
         calendarId: localId(cal.id), calendar: cal.name, calendarSource: s.account, me: self?.email ?? s.account, declined: self?.responseStatus === 'declined',
         attendees: people.filter(p => !p.self).map(p => ({ name: p.displayName ?? null, email: p.email ?? null })),
         url: e.hangoutLink ?? e.conferenceData?.entryPoints?.find(p => p.entryPointType === 'video')?.uri ?? null, location: e.location ?? null, notes: e.description ?? null }]

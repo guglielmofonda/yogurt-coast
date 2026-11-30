@@ -121,6 +121,8 @@ const api: YogurtApi = {
     },
   },
   coast: {
+    review: id => ipcRenderer.invoke('coast:review', id),
+    undoReview: id => ipcRenderer.invoke('coast:undo-review', id),
     get: id => ipcRenderer.invoke('coast:get', id),
     summaryImages: id => ipcRenderer.invoke('coast:summary-images', id),
     image: (id, name, size) => ipcRenderer.invoke('coast:image', id, name, size),
@@ -300,6 +302,13 @@ const api: YogurtApi = {
     },
   },
   search: { query: (q, folder, people) => ipcRenderer.invoke('search:query', q, folder, people), people: () => ipcRenderer.invoke('search:people') },
+  automations: {
+    list: () => ipcRenderer.invoke('automations:list'),
+    choices: () => ipcRenderer.invoke('automations:choices'),
+    create: (match, label, action) => ipcRenderer.invoke('automations:create', match, label, action),
+    enable: (id, enabled) => ipcRenderer.invoke('automations:enable', id, enabled),
+    remove: id => ipcRenderer.invoke('automations:remove', id),
+  },
   folders: {
     suggestion: (id) => ipcRenderer.invoke('folders:suggestion', id),
     dismissSuggestion: (id) => ipcRenderer.invoke('folders:dismiss-suggestion', id),

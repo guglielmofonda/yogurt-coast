@@ -835,7 +835,7 @@ app.whenReady().then(() => {
       if (typeof result?.text !== 'string') throw Error('Screenshot recognition failed')
       return result.text
     } : undefined,
-    indexed: () => { void indexer.schedule() },
+    indexed: () => { void indexer.schedule(); personSummaries.wake() },
     changed: id => win?.webContents.send('coast:changed', id) })
   onMeetingStart(m => coast.start(m.id, m.resume?.startedAt ?? m.startedAt))
   onMeetingPause(coast.pause)
@@ -845,6 +845,8 @@ app.whenReady().then(() => {
   ipcMain.handle('coast:summary-images', (_e, id: unknown) => isId(id) ? coast.summaryImages(id) : [])
   ipcMain.handle('coast:image', (_e, id: unknown, name: unknown, size: unknown) =>
     isId(id) && (size === undefined || size === 'thumbnail' || size === 'preview') ? coast.image(id, name, size) : null)
+  ipcMain.handle('coast:review', (_e, id: unknown) => { if (isId(id)) coast.review(id) })
+  ipcMain.handle('coast:undo-review', (_e, id: unknown) => { if (isId(id)) coast.undoReview(id) })
   ipcMain.handle('coast:retry', (_e, id: unknown) => { if (isId(id)) coast.schedule(id) })
   coast.restore()
   let finishing = false, discardUnsaved = false
@@ -1022,6 +1024,19 @@ app.whenReady().then(() => {
   hookShare({ store, window: () => win, includeRecordingCredit: () => includesRecordingCredit(loadSettings(settingsFile)) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
+  store.automations.changed = () => { foldersChanged(); win?.webContents.send('meetings:changed') }
+  ipcMain.handle('automations:list', () => store.automations.list())
+  ipcMain.handle('automations:choices', async () => {
+    const choices = new Map(store.automations.series().map(s => [s.key, s]))
+    const now = Date.now()
+    for (const e of await readCalendar(now - 14 * 86_400_000, now + 30 * 86_400_000, undefined, undefined, { fullRange: true })) {
+      if (e.seriesKey && !choices.has(e.seriesKey)) choices.set(e.seriesKey, { key: e.seriesKey, title: e.title, calendar: e.calendar?.name ?? '' })
+    }
+    return { series: [...choices.values()].sort((a, b) => a.title.localeCompare(b.title)), titles: store.automations.titles() }
+  })
+  ipcMain.handle('automations:create', (_e, match, label, action) => store.automations.create(match, label, action))
+  ipcMain.handle('automations:enable', (_e, id, on) => { if (isId(id) && typeof on === 'boolean') store.automations.enable(id, on) })
+  ipcMain.handle('automations:remove', (_e, id) => { if (isId(id)) store.automations.remove(id) })
   // every meeting to one file and back; what an import adds shows up on home
   hookBackup({ getRecordingPill: () => visibilityOf(loadSettings(settingsFile), platform).showRecordingPill,
     setRecordingPill: preferences.setRecordingPill, db: store.db, meetingsDir: join(userDataDir(), 'meetings'), window: () => win, recording: () => !!activeMeeting() || !!resumingId,

@@ -9,6 +9,7 @@ import type { FolderSuggestionRecord } from '../shared/folderSuggestion'
 import { unusedPreparedNote } from '../shared/agendaNote'
 import { speakerOrder } from '../shared/speakerColors'
 import { DatabaseSync } from 'node:sqlite'
+import { MeetingAutomations } from './automations'
 import { randomUUID } from 'node:crypto'
 import { sourceOf, type TitleSource } from './titles'
 import { libraryTables } from './library/store'
@@ -23,6 +24,8 @@ export type Meeting = {
   eventStartedAt?: number | null
   /** Last successfully read calendar details remain available without calendar access. */
   eventEndedAt?: number | null
+  tags?: string[]
+  eventSeriesKey?: string | null
   eventTitle?: string | null
   eventCalendarName?: string | null
   eventCalendarSource?: string | null
@@ -70,6 +73,7 @@ const toMeeting = (r: Row): Meeting => ({
   ...(r.own_email == null ? {} : { ownEmail: String(r.own_email) }),
   ...(r.event_started_at == null ? {} : { eventStartedAt: Number(r.event_started_at) }),
   ...(r.event_ended_at == null ? {} : { eventEndedAt: Number(r.event_ended_at) }),
+  ...(r.event_series_key == null ? {} : { eventSeriesKey: String(r.event_series_key) }),
   ...(r.event_title == null ? {} : { eventTitle: String(r.event_title) }),
   ...(r.event_calendar_name == null ? {} : { eventCalendarName: String(r.event_calendar_name) }),
   ...(r.event_calendar_source == null ? {} : { eventCalendarSource: String(r.event_calendar_source) }),
@@ -203,6 +207,7 @@ function companionTables(db: DatabaseSync) {
 /** Meetings, transcripts and notes in one SQLite file, with full-text search. */
 export class Store {
   /** public only so tests can poke at tables */
+  readonly automations: MeetingAutomations
   readonly db: DatabaseSync
   constructor(file: string) {
     this.db = new DatabaseSync(file)
@@ -231,6 +236,9 @@ export class Store {
       CREATE TABLE IF NOT EXISTS coast_screen_text (
         id INTEGER PRIMARY KEY, meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
         file TEXT NOT NULL, captured_at INTEGER NOT NULL, text TEXT NOT NULL, UNIQUE(meeting_id, file));
+      CREATE TABLE IF NOT EXISTS coast_screen_review (
+        meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE, file TEXT NOT NULL,
+        state TEXT NOT NULL CHECK(state IN ('shared','cropped','hidden')), PRIMARY KEY(meeting_id,file));
       CREATE VIRTUAL TABLE IF NOT EXISTS coast_fts USING fts5(text, content='coast_screen_text', content_rowid='id');
       CREATE TRIGGER IF NOT EXISTS coast_ai AFTER INSERT ON coast_screen_text BEGIN
         INSERT INTO coast_fts(rowid, text) VALUES (new.id, new.text); END;
@@ -323,6 +331,7 @@ export class Store {
     companionTables(this.db)
     // chat across meetings: its chunks, vectors and saved conversations (library/store.ts)
     libraryTables(this.db)
+    this.automations = new MeetingAutomations(this.db)
     // voices told apart by letter (Speaker A, B) are gone: a database from then loses the letters, so those lines say Them
     if (this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'speakers'").get()) {
       this.db.exec("UPDATE segments SET speaker = NULL WHERE track = 'them'; DROP TABLE speakers")
@@ -340,7 +349,8 @@ export class Store {
   private readMeeting(r: Row): Meeting {
     const { ownEmail: savedOwnEmail, ...m } = toMeeting(r)
     const ownEmail = m.eventId ? ownAddress(savedOwnEmail) : matchingOwnEmail(m.attendees, this.ownEmails())
-    return { ...m, ...(ownEmail ? { ownEmail } : {}), attendees: resolvePeople(this.db, m.attendees) }
+    const tags = this.automations.tags(m.id)
+    return { ...m, ...(tags.length ? { tags } : {}), ...(ownEmail ? { ownEmail } : {}), attendees: resolvePeople(this.db, m.attendees) }
   }
   renameAttendee(id: string, index: number, raw: string): boolean {
     const name = raw.replace(/\s+/g, ' ').trim().slice(0, 200)
@@ -391,8 +401,8 @@ export class Store {
       const ownEmail = m.eventId ? ownAddress(m.ownEmail) : null
       this.rememberOwnEmail(ownEmail)
       const titleSource = m.titleSource ?? sourceOf(m.title, m.eventId)
-      this.db.prepare('INSERT INTO meetings (id, title, started_at, ended_at, event_id, app, attendees, state, language, title_source, duration_ms, event_started_at, event_ended_at, event_title, event_calendar_name, event_calendar_source, source, source_id, transcription_pending, own_email, keep_attendees) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(id, m.title, m.startedAt, m.endedAt, m.eventId, m.app, JSON.stringify(m.attendees), m.state, language, titleSource, m.durationMs ?? null, m.eventStartedAt ?? null, m.eventEndedAt ?? null, m.eventTitle ?? null, m.eventCalendarName ?? null, m.eventCalendarSource ?? null, m.source ?? null, m.sourceId ?? null, Number(!!m.transcriptionPending), ownEmail, Number(!!m.keepAttendees))
+      this.db.prepare('INSERT INTO meetings (id, title, started_at, ended_at, event_id, app, attendees, state, language, title_source, duration_ms, event_started_at, event_ended_at, event_title, event_series_key, event_calendar_name, event_calendar_source, source, source_id, transcription_pending, own_email, keep_attendees) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(id, m.title, m.startedAt, m.endedAt, m.eventId, m.app, JSON.stringify(m.attendees), m.state, language, titleSource, m.durationMs ?? null, m.eventStartedAt ?? null, m.eventEndedAt ?? null, m.eventTitle ?? null, m.eventSeriesKey ?? null, m.eventCalendarName ?? null, m.eventCalendarSource ?? null, m.source ?? null, m.sourceId ?? null, Number(!!m.transcriptionPending), ownEmail, Number(!!m.keepAttendees))
       rememberPeople(this.db, m.attendees)
       if (m.folderId !== undefined) this.addToFolder(m.folderId, id)
       return this.meeting(id)!
@@ -401,7 +411,7 @@ export class Store {
   updateMeeting(id: string, patch: Partial<Omit<Meeting, 'id'>>) {
     if (patch.ownEmail) this.rememberOwnEmail(patch.ownEmail)
     if (patch.attendees) rememberPeople(this.db, patch.attendees)
-    const col: Record<string, string> = { title: 'title', startedAt: 'started_at', endedAt: 'ended_at', eventId: 'event_id', eventStartedAt: 'event_started_at', eventEndedAt: 'event_ended_at', eventTitle: 'event_title', eventCalendarName: 'event_calendar_name', eventCalendarSource: 'event_calendar_source', ownEmail: 'own_email', app: 'app', attendees: 'attendees', keepAttendees: 'keep_attendees', state: 'state', language: 'language', titleSource: 'title_source', durationMs: 'duration_ms', transcriptionPending: 'transcription_pending', transcriptionState: 'transcription_state', transcriptionAgain: 'transcription_again', sourceId: 'source_id' }
+    const col: Record<string, string> = { title: 'title', startedAt: 'started_at', endedAt: 'ended_at', eventId: 'event_id', eventStartedAt: 'event_started_at', eventEndedAt: 'event_ended_at', eventTitle: 'event_title', eventSeriesKey: 'event_series_key', eventCalendarName: 'event_calendar_name', eventCalendarSource: 'event_calendar_source', ownEmail: 'own_email', app: 'app', attendees: 'attendees', keepAttendees: 'keep_attendees', state: 'state', language: 'language', titleSource: 'title_source', durationMs: 'duration_ms', transcriptionPending: 'transcription_pending', transcriptionState: 'transcription_state', transcriptionAgain: 'transcription_again', sourceId: 'source_id' }
     const keys = Object.keys(patch).filter((k) => k in col && (patch as Row)[k] !== undefined)
     if (!keys.length) return
     const vals = keys.map(k => {
@@ -415,8 +425,8 @@ export class Store {
   rememberEvent(event: CalEvent): Meeting[] {
     this.rememberOwnEmail(event.ownEmail)
     const ids = eventIds(event)
-    const values = [event.start, event.end, event.title, event.calendar?.name ?? null, event.calendar?.source ?? null, ownAddress(event.ownEmail)]
-    const columns = ['event_started_at', 'event_ended_at', 'event_title', 'event_calendar_name', 'event_calendar_source', 'own_email']
+    const values = [event.start, event.end, event.title, event.seriesKey ?? null, event.calendar?.name ?? null, event.calendar?.source ?? null, ownAddress(event.ownEmail)]
+    const columns = ['event_started_at', 'event_ended_at', 'event_title', 'event_series_key', 'event_calendar_name', 'event_calendar_source', 'own_email']
     const rows = this.db.prepare(`UPDATE meetings SET ${columns.map(c => `${c} = ?`).join(', ')}
       WHERE event_id IN (${ids.map(() => '?').join(', ')}) AND (${columns.map(c => `${c} IS NOT ?`).join(' OR ')}) RETURNING *`)
       .all(...values, ...ids, ...values) as Row[]
@@ -537,6 +547,27 @@ export class Store {
   }
   /** the meeting's lines in order; hidden echo lines left out unless asked for */
   /** last: only the latest lines (the recorder's hover reads a recent tail, however long the meeting runs) */
+  screenReviews(id: string) {
+    const rows = this.db.prepare('SELECT file,state FROM coast_screen_review WHERE meeting_id=?').all(id)
+    return new Map(rows.map(r => [String(r.file), String(r.state)]))
+  }
+
+  markScreen(id: string, file: string, state: 'shared' | 'hidden' | 'cropped' | null) {
+    this.writeAtomically(() => {
+      if (state) this.db.prepare('INSERT OR REPLACE INTO coast_screen_review(meeting_id,file,state) VALUES(?,?,?)').run(id, file, state)
+      else this.db.prepare('DELETE FROM coast_screen_review WHERE meeting_id=? AND file=?').run(id, file)
+      if (state === 'shared') return
+      // Old full-desktop OCR must leave both search and Ask as soon as its attachment changes.
+      this.db.prepare('DELETE FROM coast_screen_text WHERE meeting_id=? AND file=?').run(id, file)
+      this.db.prepare('DELETE FROM library_chunks WHERE meeting_id=? AND screen_file=?').run(id, file)
+      this.db.prepare("UPDATE library_sources SET signature='' WHERE meeting_id=?").run(id)
+    })
+  }
+
+  discussionDuring(id: string, from: number, to: number): string {
+    return this.db.prepare('SELECT text FROM segments WHERE meeting_id=? AND hidden=0 AND end_ms>=? AND start_ms<=? ORDER BY start_ms,id LIMIT 60')
+      .all(id, from, to).map(r => String(r.text)).join(' ').slice(0, 2400)
+  }
   screenTexts(meetingId: string) {
     return this.db.prepare('SELECT file, captured_at AS capturedAt, text FROM coast_screen_text WHERE meeting_id = ? ORDER BY captured_at, file').all(meetingId) as { file: string; capturedAt: number; text: string }[]
   }
@@ -699,7 +730,8 @@ export class Store {
       + (date ? ` AND ${col} IN (SELECT id FROM meetings WHERE started_at >= ? AND started_at < ?)` : '')
     const args = [...(folder == null ? [] : [folder]), ...(date ? [date.start, date.end] : [])]
     const rows = this.db.prepare(`SELECT id, title, attendees, started_at,
-      (SELECT group_concat(f.name, char(10)) FROM folders f JOIN folder_meetings fm ON fm.folder_id = f.id WHERE fm.meeting_id = meetings.id) AS folders
+      (SELECT group_concat(f.name, char(10)) FROM folders f JOIN folder_meetings fm ON fm.folder_id = f.id WHERE fm.meeting_id = meetings.id) AS folders,
+      (SELECT group_concat(tag, char(10)) FROM meeting_tags WHERE meeting_id = meetings.id) AS tags
       FROM meetings WHERE 1${inScope('id')} ORDER BY started_at DESC, id DESC`).all(...args) as Row[]
     const scopedRows = rows.filter(r => {
       const attendees = (JSON.parse(String(r.attendees)) as Person[]).map(searchPersonKey)
@@ -715,7 +747,7 @@ export class Store {
     }
     const found = new Map(scopedRows.map(r => {
       const title = String(r.title), attendees = (JSON.parse(String(r.attendees)) as Person[]).map(p => p.name).join(' '), folders = String(r.folders ?? '')
-      const fields = [[title, 40, true], [attendees, 30, true], [folders, 30, false]] as const
+      const fields = [[title, 40, true], [attendees, 30, true], [folders, 30, false], [String(r.tags ?? ''), 36, false]] as const
       const scores = words.map((w, i) => Math.max(0, ...fields.map(([text, score, fuzzy]) => matchScore(text, w, i === words.length - 1, fuzzy, score))))
       return [String(r.id), { scores, bonus: fields.some(([text]) => hasPhrase(text)) ? 5 : 0, parts: [] as SnippetPart[], snippetScore: 0, screenCapturedAt: undefined as number | undefined }]
     }))

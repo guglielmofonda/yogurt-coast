@@ -60,9 +60,8 @@ function useAutosave(id: string, side: NoteSide, text: string, saved?: NoteSaveR
 
 type MeetingTab = 'transcript' | 'notes' | 'screenshots'
 export type NoteTarget = { ms: number | null; match?: string; screenCapturedAt?: number }
-const readingViews = new Map<string, { primary: MeetingTab; view: 'mine' | 'enhanced' }>()
 
-/** A meeting keeps its reading tab when revisited; an explicit source or recording action can still switch it. */
+/** Open finished notes on Summary. Explicit citation targets and live recording keep their own views. */
 export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResumeRequested }: {
   onSource: (s: LibrarySource, match?: string) => void
   id: string; onTitleChange: (meeting: Pick<MeetingView, 'id' | 'title'>) => void
@@ -110,7 +109,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     void window.yogurt.setup.state().then(state => { if (active && !received) setSetup(state) })
     return () => { active = false; off() }
   }, [])
-  const [viewState, setView] = useState<'mine' | 'enhanced'>(() => readingViews.get(id)?.view ?? 'mine')
+  const [viewState, setView] = useState<'mine' | 'enhanced'>('enhanced')
   const [finishRequested, requestFinish] = useState(false)
   const reducedMotion = useReducedMotion()
   const summaryState = useSummaryPresentation(notes, reducedMotion)
@@ -121,13 +120,12 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const instantSummary = finishRequested && hasEnhanced && reducedMotion
   const view = instantSummary ? 'enhanced' : viewState
   /** the person picked a side themselves: it is never switched for them after that */
-  const picked = useRef(readingViews.has(id))
+  const picked = useRef(false)
   const typing = useRef(false)
-  const [primaryState, setPrimary] = useState<MeetingTab>(() => readingViews.get(id)?.primary ?? 'notes')
+  const [primaryState, setPrimary] = useState<MeetingTab>('notes')
   const screenshotsAvailable = m?.id === id && (m.state === 'stopped' || m.state === 'done') && !m.stopSavePending && m.trashedAt == null
   const primary = instantSummary || (primaryState === 'screenshots' && !screenshotsAvailable) ? 'notes' : primaryState
   const readingScroll = useScrollMemory<HTMLElement>(`note/${id}/${view}`, !!m && !!notes && primary === 'notes')
-  useEffect(() => { if (m && notes) readingViews.set(id, { primary, view }) }, [id, m, notes, primary, view])
   const [transcriptVisited, setTranscriptVisited] = useState(primary === 'transcript')
   useEffect(() => { if (primary === 'transcript') setTranscriptVisited(true) }, [primary])
   const [tabPointer, setTabPointer] = useState(false)
@@ -210,7 +208,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
 
   useEffect(() => {
     requestFinish(false)
-    setTabPointer(false); setNotes(undefined); current.current = undefined; setView(readingViews.get(id)?.view ?? 'mine'); picked.current = readingViews.has(id); typing.current = false; setEditedHere(false); setRewriteOpen(false); setRenaming(false); setDeleting(false); setResumeConfirm(false); setResumeFailed(false)
+    setTabPointer(false); setNotes(undefined); current.current = undefined; setPrimary('notes'); setView('enhanced'); picked.current = false; typing.current = false; setEditedHere(false); setRewriteOpen(false); setRenaming(false); setDeleting(false); setResumeConfirm(false); setResumeFailed(false)
     const show = (v: NoteView) => {
       const first = !current.current
       // what they typed here is newer than any copy from the app; notes written again for new people replace it unless edited (noteMerge.ts)
@@ -293,7 +291,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   /** in the Trash: it can be read and restored, not recorded into */
   const trashed = m.trashedAt != null
   const minutes = m.endedAt ? Math.max(1, Math.round((m.durationMs ?? (m.endedAt - m.startedAt)) / 60_000)) : null
-  const shown = hasEnhanced ? view : 'mine'
+  const showSummaryTab = hasEnhanced || ((m.state === 'stopped' || m.state === 'done') && !m.stopSavePending && !finishing)
+  const shown = showSummaryTab ? view : 'mine'
   const resumeLabel = summaryPending ? t('Stop summarizing') : t('Resume recording')
 
   const pick = (v: 'mine' | 'enhanced') => { picked.current = true; setView(v); mineSave.flush(); enhancedSave.flush() }
@@ -436,6 +435,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               <ShareMenu id={id} shown={shown} status={notes.status} hasEnhanced={notes.enhanced != null} beforeUse={saveAll} />
             </div>
           </div>
+            {!!m.tags?.length && <ul className="note-tags" aria-label={t('Tags')}>{m.tags.map(tag => <li key={tag}>#{tag}</li>)}</ul>}
             {trashed && (
               <div data-testid="note-trashed" role="status" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 text-[13px] leading-relaxed">
                 <Trash2 size={16} aria-hidden="true" className="shrink-0 text-muted" />
@@ -446,6 +446,12 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
 
           <div ref={primaryTabs} className="note-primary-tabs" data-summary-arriving={finishRequested && hasEnhanced && !reducedMotion}>
             <div role="tablist" aria-label={t('Meeting view')} className="contents">
+            {showSummaryTab && <button ref={summaryButton} id="note-summary-tab" data-testid="note-summary-tab" role="tab" aria-selected={primary === 'notes' && shown === 'enhanced'} aria-controls="note-notes-panel"
+              aria-describedby={summaryPending ? 'note-summary-phase' : undefined}
+              tabIndex={primary === 'notes' && shown === 'enhanced' ? 0 : -1} onKeyDown={primaryKey}
+              onClick={(e) => pickTab('notes', 'enhanced', e.detail > 0)}>
+              {t('Summary')}{summaryPending && <span className="summary-writing-mark" aria-hidden="true" />}
+            </button>}
             <button ref={transcriptButton} id="note-transcript-tab" data-testid="note-transcript-toggle" role="tab" aria-selected={primary === 'transcript'} aria-controls="note-transcript-panel"
               tabIndex={primary === 'transcript' ? 0 : -1} onKeyDown={primaryKey} onClick={(e) => pickTab('transcript', undefined, e.detail > 0)}>
               {t('Transcript')}
@@ -455,12 +461,6 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               onClick={(e) => pickTab('notes', 'mine', e.detail > 0)}>
               {t('My notes')}
             </button>
-            {hasEnhanced && <button ref={summaryButton} id="note-summary-tab" data-testid="note-summary-tab" role="tab" aria-selected={primary === 'notes' && shown === 'enhanced'} aria-controls="note-notes-panel"
-              aria-describedby={summaryPending ? 'note-summary-phase' : undefined}
-              tabIndex={primary === 'notes' && shown === 'enhanced' ? 0 : -1} onKeyDown={primaryKey}
-              onClick={(e) => pickTab('notes', 'enhanced', e.detail > 0)}>
-              {t('Summary')}{summaryPending && <span className="summary-writing-mark" aria-hidden="true" />}
-            </button>}
             {screenshotsAvailable && <button id="note-screenshots-tab" data-testid="note-screenshots-tab" role="tab" aria-selected={primary === 'screenshots'} aria-controls="note-screenshots-panel"
               tabIndex={primary === 'screenshots' ? 0 : -1} onKeyDown={primaryKey} onClick={(e) => pickTab('screenshots', undefined, e.detail > 0)}>
               {t('Screenshots')}
@@ -480,7 +480,10 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                   focus={primary === 'notes' && at?.ms === null && at.screenCapturedAt == null ? at : undefined} testId="note-mine" label={t('My notes')} className="min-h-[40vh]" markdown={notes.mine} placeholder={t('You can add notes here to guide the summary.')}
                   onChange={(md) => { typing.current = true; const next = { ...current.current!, mine: md }; current.current = next; setNotes(next); mineSave.change(md) }}
                   onBlur={() => { typing.current = false; mineSave.flush() }}
-                /> : <Enhanced key={id} screenshotMeeting={screenshotsAvailable && primary === 'notes' ? id : undefined} presentation={summaryState} focus={primary === 'notes' && at?.ms === null && at.screenCapturedAt == null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
+                /> : notes.status === 'idle' && !hasSummary ? <div className="summary-stopped">
+                  <p>{t('This meeting has no summary yet.')}</p>
+                  {generation && <button className="workspace-button" disabled={!!generation.reason} onClick={requestRewrite}>{generation.reason ?? t('Generate summary')}</button>}
+                </div> : <Enhanced key={id} screenshotMeeting={screenshotsAvailable && primary === 'notes' ? id : undefined} presentation={summaryState} focus={primary === 'notes' && at?.ms === null && at.screenCapturedAt == null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
           </NoteReadingPane>
           {screenshotsAvailable && <section hidden={primary !== 'screenshots'} id="note-screenshots-panel" role="tabpanel" aria-labelledby="note-screenshots-tab" tabIndex={0} className="note-content note-notes-pane">
             <div className="note-page-width note-notes-body">

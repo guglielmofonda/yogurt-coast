@@ -22,7 +22,7 @@ In this fictional design review, the note says to send the selected cover to pri
 
 ## Search a shared screen
 
-After recording stops, a local model picks useful screens from the call, such as a new slide, a demo step, or a link in chat. It skips paused intervals. Apple Vision reads the text in each saved image.
+After recording stops, Yogurt checks the focused window for evidence of an active screen share. A local model selects useful slides and demo steps from those windows, and Apple Vision makes their text searchable. Camera-only calls can finish with an empty gallery.
 
 Press **⌘K** and enter words you remember seeing. Searching for **Tidal Atlas** finds the cover review even though the title never appears in the transcript or typed notes.
 
@@ -56,6 +56,7 @@ Home shows the next four days from your selected calendars, followed by your not
 | Task | Where to go |
 | --- | --- |
 | Bring existing Granola notes with you | On the Meetings home screen, choose **Import from Granola** and select the downloaded ZIP or CSV. Review the counts, then choose **Import notes**. [Migration guide](docs/README.md#bring-your-granola-notes-into-yogurt) |
+| File recurring notes | Open **Automations → New rule**. Pick a calendar series or an exact meeting title and choose a folder or tag. |
 | Revisit a slide or demo | Open **Screenshots**. Browse by capture time or click an image to enlarge it. |
 | Keep up with a person | Open **People → their name → Summary**. After a meeting ends, your selected local Ask model updates each linked person's summary in the background. It uses up to eight recent finished meetings with saved content. It reads written or imported notes first, then uses a saved transcript or screen text when notes are missing. Expand **Source meetings** to read the originals. Older profiles get their first summary when you open them. |
 | Find a person | Open **People** in the sidebar and search by name or email. A profile opens upcoming calls and earlier notes. Yogurt uses saved attendees and the calendars you selected (the past 90 days and next two weeks). Older imported notes can match by event title and time or a distinctive recurring title. Those matches are labeled and kept on your device. |

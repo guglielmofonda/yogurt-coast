@@ -4,7 +4,8 @@ import { join, sep, extname, isAbsolute } from 'node:path'
 import { realpath, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { nativeImage } from 'electron'
-import { coastFrames, localSecond } from './coastSelection'
+import { sharedWindow } from './coastSharing'
+import { type CoastFrame, coastFrames, localSecond } from './coastSelection'
 
 const exec = promisify(execFile)
 export const coastCLI = '/Applications/Coast Local.app/Contents/Resources/bin/coast'
@@ -38,8 +39,11 @@ export function coastClient(cli: string, temp: string, signal: AbortSignal) {
         '--min-difference-text', '0', '--min-difference-seconds', '4'])
       return coastFrames(raw, from, to)
     },
+    async shared(frame: Pick<CoastFrame, 'id' | 'at'>) {
+      return sharedWindow(await run(['--json', 'query', 'frame', '--id', String(frame.id), '--show-ocr']), frame)
+    },
     async image(id: number) {
-      const out = (await run(['query', 'image', '--id', String(id)])).trim()
+      const out = (await run(['query', 'image', '--id', String(id), '--crop'])).trim()
       const file = await realpath(out)
       if (!await isCoastExport(file, temp)) throw Error('Unexpected Coast image path')
       const info = await stat(file)

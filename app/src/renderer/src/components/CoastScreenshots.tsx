@@ -7,6 +7,7 @@ import './CoastScreenshots.css'
 
 function issueMessage(issue: CoastView['issue']) {
   switch (issue) {
+    case 'review': return t('Coast could not verify some earlier screenshots. Those attachments are still here.')
     case 'frames': return t("Coast couldn't provide frames for this recording.")
     case 'image': return t('This screenshot could not be read.')
     case 'selection': return t("The local model couldn't finish selecting screenshots.")
@@ -125,9 +126,13 @@ export function CoastScreenshots({ id, active, target }: { id: string; active: b
     {view?.status === 'working' && <p role="status">{t('Selecting screenshots on this Mac…')}</p>}
     {(view?.status === 'error' || view?.status === 'retry') && <div role="status">
       <p>{issueMessage(view.issue)}</p>
-      <button className="workspace-button" onClick={() => void window.yogurt.coast.retry(id)}>{t('Try again')}</button>
+      <button className="workspace-button" onClick={() => void (view.issue === 'review' ? window.yogurt.coast.review(id) : window.yogurt.coast.retry(id))}>{t('Try again')}</button>
     </div>}
-    {view?.status === 'done' && !files.length && <p>{t('No screenshots selected for this call.')}</p>}
+    {view?.status === 'done' && !files.length && <p>{t('No shared content was selected for this meeting.')}</p>}
+    {view && view.status !== 'working' && <div className="coast-review-actions">
+      {!!view.reviewable && view.status === 'done' && <button className="workspace-button" onClick={() => void window.yogurt.coast.review(id)}>{t('Review earlier screenshots')}</button>}
+      {view.canUndoReview && <button className="workspace-button" onClick={() => void window.yogurt.coast.undoReview(id)}>{t('Restore earlier selection')}</button>}
+    </div>}
     {files.length > 0 && <ol className="coast-grid" ref={grid}>
       {files.map(file => <ScreenshotTile key={file} id={id} file={file} onOpen={setExpanded} />)}
     </ol>}

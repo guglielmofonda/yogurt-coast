@@ -6,10 +6,18 @@ Start with the [Mac build instructions](building.md#run-on-your-mac). Yogurt + C
 
 1. Install **Coast Local** in **Applications**, open it, allow screen recording, and enable its local CLI bridge. Keep Coast running while you use the screenshot feature. [Get Coast Local](https://coast.app/)
 2. Open Yogurt + Coast and finish the local model setup. If you installed Coast after opening Yogurt, quit and reopen Yogurt so it detects the bridge.
-3. Choose **Start recording**. Take notes as usual. When recording stops, Yogurt asks Coast for frames from the recorded intervals and skips pauses. A local model uses screen changes, window titles, available text, and meeting context to select useful frames.
+3. Choose **Start recording**. Take notes as usual. When recording stops, Yogurt asks Coast for frames from the recorded intervals and skips pauses. Yogurt looks for a sharing indicator in the focused call window, a browser banner identifying the shared tab, or a call toolbar explicitly naming the focused window. A local model then selects distinct slides and demo steps using window text and available meeting context. Each attachment is cropped to the focused window.
 4. Open the finished meeting’s **Screenshots** tab. Scroll through the thumbnails in capture order. Click any screenshot to open it at full size. Press **Esc** to return to the same place in the grid.
 
-Coast controls when it captures your screen. The recording window controls which frames Yogurt imports. If the gallery says **Screenshot selection is incomplete**, check that Coast is running and its local bridge is available, then click **Try again**. **No screenshots selected for this call** means processing finished with an empty selection.
+Coast controls when it captures your screen. The recording window controls which frames Yogurt imports. If the gallery says **Screenshot selection is incomplete**, check that Coast is running and its local bridge is available, then click **Try again**. **No shared content was selected for this meeting** means processing finished with an empty selection. A hidden sharing toolbar or an unsupported call app can leave a genuine presentation unverified. Calendar and inbox windows, participant grids, and separate work documents are skipped by default.
+
+Open **Screenshots → Review earlier screenshots** to apply the sharing check to an older gallery. This updates screenshot search, Ask, and summary image links. **Restore earlier selection** brings back the original attachments on this Mac. If Coast no longer has a frame, the existing attachment is kept for review.
+
+## File recurring meetings
+
+Open **Automations → New rule**. Pick a **Calendar series** to follow its occurrences even when one has a different title. Choose **Exact meeting title** for imported notes or recurring calls without a calendar series. Select **Add to folder** or **Add tag** and save. Rules run locally on existing and future matching notes. Pausing a rule stops new matches, and turning it on again includes matches it missed. Removing a rule preserves past assignments. Tags appear beneath the meeting title and can be found in Search.
+
+Finished meetings open on **Summary**. If a summary is missing, you can generate one when the note has a transcript or written notes. Recording and prepared meetings open on **My notes**.
 
 ## Find what was on screen
 

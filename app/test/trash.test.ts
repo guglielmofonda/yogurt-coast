@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore, type Store } from '../src/main/store'
@@ -113,10 +114,14 @@ describe('the Trash', () => {
 
   it('a database from before the Trash gets its column, and nothing in it is trashed', () => {
     const s = fresh()
-    s.db.exec('ALTER TABLE meetings DROP COLUMN trashed_at')
-    s.db.prepare("INSERT INTO meetings (id, title, started_at, state) VALUES ('old1', 'Old', 1, 'done')").run()
+    // Build the old schema through a plain connection. Its version predates this connection's temporary automation triggers.
     const file = s.db.prepare('PRAGMA database_list').get() as { file: string }
     s.close(); stores.splice(stores.indexOf(s), 1)
+    const legacy = new DatabaseSync(file.file)
+    try {
+      legacy.exec('ALTER TABLE meetings DROP COLUMN trashed_at')
+      legacy.prepare("INSERT INTO meetings (id, title, started_at, state) VALUES ('old1', 'Old', 1, 'done')").run()
+    } finally { legacy.close() }
     const again = openStore(file.file)
     stores.push(again)
     expect(again.meeting('old1')?.trashedAt).toBeUndefined()

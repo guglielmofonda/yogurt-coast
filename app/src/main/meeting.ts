@@ -67,7 +67,7 @@ export function startMeeting(p: { title: string; event: CalEvent | null; app: st
   const title = p.title || t('Meeting')
   const m = store.createMeeting({
     title, titleSource: sourceOf(title, p.event?.id ?? null), startedAt: Date.now(), endedAt: null, eventId: p.event?.id ?? null,
-    ...(p.event ? { eventStartedAt: p.event.start, eventEndedAt: p.event.end, eventTitle: p.event.title, ownEmail: p.event.ownEmail ?? null,
+    ...(p.event ? { eventStartedAt: p.event.start, eventEndedAt: p.event.end, eventTitle: p.event.title, eventSeriesKey: p.event.seriesKey ?? null, ownEmail: p.event.ownEmail ?? null,
       ...(p.event.calendar ? { eventCalendarName: p.event.calendar.name, eventCalendarSource: p.event.calendar.source } : {}) } : {}),
     app: p.app, attendees: p.event?.attendees ?? [], state: 'recording', folderId: p.folderId,
   })
@@ -101,7 +101,7 @@ export function prepareMeeting(event: CalEvent): Meeting {
   if (existing) { refreshEventSnapshots([event]); return store.meeting(existing.id)! }
   const m = store.createMeeting({
     title: event.title || t('Meeting'), titleSource: 'calendar', startedAt: event.start, endedAt: null,
-    eventId: event.id, eventStartedAt: event.start, eventEndedAt: event.end, eventTitle: event.title, ownEmail: event.ownEmail ?? null,
+    eventId: event.id, eventStartedAt: event.start, eventEndedAt: event.end, eventTitle: event.title, eventSeriesKey: event.seriesKey ?? null, ownEmail: event.ownEmail ?? null,
     ...(event.calendar ? { eventCalendarName: event.calendar.name, eventCalendarSource: event.calendar.source } : {}), app: null, attendees: event.attendees, state: 'prepared',
   })
   store.markPrepared(m.id, event.end)
@@ -223,7 +223,7 @@ export function linkEvent(id: string, event: CalEvent): Meeting | undefined {
   if (!store || !meeting) return undefined
   if (meeting.state === 'prepared') store.markPrepared(id, event.end)
   return update(id, {
-    eventId: event.id, eventStartedAt: event.start, eventEndedAt: event.end, eventTitle: event.title,
+    eventId: event.id, eventStartedAt: event.start, eventEndedAt: event.end, eventTitle: event.title, eventSeriesKey: event.seriesKey ?? null,
     ownEmail: event.ownEmail ?? null, eventCalendarName: event.calendar?.name ?? null, eventCalendarSource: event.calendar?.source ?? null,
     ...(event.title && meeting.titleSource !== 'user' ? { title: event.title, titleSource: 'calendar' } : {}),
     ...(meeting.keepAttendees ? {} : { attendees: event.attendees }),
@@ -246,7 +246,7 @@ export function refreshEventSnapshots(events: CalEvent[]) {
 /** Remove only the calendar association; the title, people and notes belong to the person now. */
 export function unlinkEvent(id: string): Meeting | undefined {
   if (!store || !store.meeting(id)) return undefined
-  return update(id, { eventId: null, eventStartedAt: null, eventEndedAt: null, eventTitle: null, eventCalendarName: null, eventCalendarSource: null, ownEmail: null })
+  return update(id, { eventId: null, eventStartedAt: null, eventEndedAt: null, eventTitle: null, eventSeriesKey: null, eventCalendarName: null, eventCalendarSource: null, ownEmail: null })
 }
 
 function update(id: string, patch: Partial<Omit<Meeting, 'id'>>): Meeting {

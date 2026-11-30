@@ -1,3 +1,4 @@
+import type { MeetingRule, RuleAction, RuleMatch, SeriesChoice } from './automations'
 import type { CompanionStatus } from './companion'
 import type { MeterPacket } from './speechWave'
 import type { AudioUploadFile, AudioUploadStatus } from './audioUpload'
@@ -38,13 +39,15 @@ export type PersonSummary =
   | { status: 'ready'; text: string; model: string; updatedAt: number; sources: { id: string; title: string; at: number }[] }
 
 export type PrepMeeting = { id: string; title: string; startedAt: number; preview: string; people: string[]; match: 'attendee' | 'calendar' | 'title' }
-export type CoastIssue = 'frames' | 'image' | 'selection' | 'save' | 'ocr'
+export type CoastIssue = 'frames' | 'image' | 'selection' | 'save' | 'ocr' | 'review'
 export type CoastPreviewSize = 'thumbnail' | 'preview'
 export type SummaryImageRef = { paragraph: string; file: string }
-export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error' | 'done'; issue?: CoastIssue }
+export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error' | 'done'; issue?: CoastIssue; reviewable?: number; canUndoReview?: boolean }
 
 export type YogurtApi = {
   coast: {
+    review(id: string): Promise<void>
+    undoReview(id: string): Promise<void>
     get(id: string): Promise<CoastView | null>
     summaryImages(id: string): Promise<SummaryImageRef[]>
     image(id: string, file: string, size?: CoastPreviewSize): Promise<string | null>
@@ -352,6 +355,13 @@ export type YogurtApi = {
   }
   search: { query(q: string, folder?: string, people?: Person[]): Promise<SearchResult[]>; people(): Promise<Person[]> }
   /** named folders of meetings; a meeting can be in several, and deleting a folder keeps its meetings */
+  automations: {
+    list(): Promise<MeetingRule[]>
+    choices(): Promise<{ series: SeriesChoice[]; titles: string[] }>
+    create(match: RuleMatch, label: string, action: RuleAction): Promise<boolean>
+    enable(id: string, enabled: boolean): Promise<void>
+    remove(id: string): Promise<void>
+  }
   folders: {
     suggestion(meetingId: string): Promise<Folder | null>
     dismissSuggestion(meetingId: string): Promise<void>

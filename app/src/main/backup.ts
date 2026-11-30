@@ -35,7 +35,7 @@ export function checkManifest(raw: unknown): 'ok' | 'newer' | 'invalid' {
  * that is not tied to a meeting appears, so whoever adds one decides what a backup does with it.
  */
 export function meetingTables(db: DatabaseSync): Array<{ table: string; column: string }> {
-  return [...tables(db)].filter((t) => !t.startsWith('sqlite_')).flatMap((table) => {
+  return [...tables(db)].filter((t) => !t.startsWith('sqlite_') && t !== 'automation_receipts').flatMap((table) => {
     const fk = (db.prepare(`PRAGMA foreign_key_list(${q(table)})`).all() as Array<{ table: string; from: string }>).find((k) => k.table === 'meetings')
     return fk ? [{ table, column: fk.from }] : []
   })
@@ -77,7 +77,7 @@ function plans(into: DatabaseSync, from: DatabaseSync, list: Array<{ table: stri
     const have = new Set(columns(from, table).map((c) => c.name))
     const cols = mine.map((c) => c.name).filter((c) => have.has(c) && c !== ownNumber)
     return { table, cols, read: from.prepare(`SELECT ${cols.map(q).join(', ')} FROM ${q(table)} WHERE ${q(column)} = ?`),
-      write: into.prepare(`INSERT INTO ${q(table)} (${cols.map(q).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`) }
+      write: into.prepare(`INSERT ${table === 'folder_meetings' || table === 'meeting_tags' ? 'OR IGNORE ' : ''}INTO ${q(table)} (${cols.map(q).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`) }
   })
 }
 
@@ -162,6 +162,21 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
       if (columns(snap, table).length) snap.exec(`DELETE FROM ${table}`)
     }
     // and VACUUM so none of it is left in the file's free pages
+    snap.exec('DROP TABLE IF EXISTS automation_receipts; DROP TABLE IF EXISTS automation_rules')
+    // A portable backup contains only the screenshots that still belong to the note, using their reviewed crops.
+    const excluded = new Set<string>(), crops = new Map<string, string[]>()
+    if (tables(snap).has('coast_screen_review')) {
+      for (const row of snap.prepare("SELECT meeting_id,file,state FROM coast_screen_review WHERE state IN ('hidden','cropped')").all()) {
+        const id = String(row.meeting_id), file = String(row.file)
+        if (!isId(id) || !/^\d{10,14}-[1-9]\d{0,15}\.png$/.test(file)) continue
+        excluded.add(join(o.meetingsDir, id, 'coast', file))
+        if (row.state === 'cropped') {
+          const names = crops.get(id) ?? []
+          names.push(file); crops.set(id, names)
+        }
+      }
+      snap.exec("DELETE FROM coast_screen_review WHERE state='hidden'; UPDATE coast_screen_review SET state='shared' WHERE state='cropped'")
+    }
     snap.exec('VACUUM')
     const ids = (snap.prepare('SELECT id FROM meetings').all() as Row[]).map((r) => r.id).filter(isId)
     snap.close()
@@ -170,10 +185,13 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
       if (!existsSync(src)) continue
       // a clone on the Mac's disk: instant, and no extra space until one side changes
       try {
-        await cp(src, join(work, 'meetings', id), { recursive: true, mode: constants.COPYFILE_FICLONE, filter: (s) => !scratch(s) })
+        await cp(src, join(work, 'meetings', id), { recursive: true, mode: constants.COPYFILE_FICLONE, filter: (s) => !scratch(s) && !excluded.has(s) && s !== join(src, 'coast', 'reviewed') })
       } catch (e) {
         // Recordings can be deleted during export; the saved text still makes a complete backup.
         if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+      }
+      for (const file of crops.get(id) ?? []) {
+        await cp(join(src, 'coast', 'reviewed', file), join(work, 'meetings', id, 'coast', file))
       }
     }
     const manifest: Manifest = { format: BACKUP_FORMAT, app: o.appVersion, createdAt: o.now ?? Date.now(), meetings: ids.length, showRecordingPill: o.showRecordingPill }

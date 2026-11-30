@@ -9,8 +9,9 @@ import type { Store } from './store'
 import type { Queue } from './notes/queue'
 import type { NotesModel } from './notes/model'
 import { matchSummaryImages } from './summaryImages'
+import { possibleSharedWindow } from './coastSharing'
 import { coastClient, thumbnail } from './coastClient'
-import { chooseScreens, differentText, distinctResourceViews, pixelChange, type Candidate, type Screen } from './coastSelection'
+import { chooseScreens, differentText, distinctResourceViews, distinctSharedViews, pixelChange, type Candidate, type Screen } from './coastSelection'
 
 type Span = [number, number]
 const fileName = /^\d{10,14}-[1-9]\d{0,15}\.png$/
@@ -47,8 +48,12 @@ export function createCoastScreenshots(o: {
   const jobs = join(o.root, 'coast-imports')
   const jobFile = (id: string) => join(jobs, id + '.json')
   const dir = (id: string) => join(o.root, 'meetings', id, 'coast')
-  const files = (id: string) => existsSync(dir(id))
+  const rawFiles = (id: string) => existsSync(dir(id))
     ? readdirSync(dir(id), { withFileTypes: true }).filter(f => f.isFile() && fileName.test(f.name)).map(f => f.name).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : []
+  const files = (id: string) => {
+    const reviews = o.store.screenReviews(id)
+    return rawFiles(id).filter(name => reviews.get(name) !== 'hidden')
+  }
   const running = new Set<string>(), failed = new Map<string, CoastIssue>()
   const unsaved = new Map<string, Span[]>()
   let live: { id: string; since: number | null; spans: Span[] } | undefined
@@ -100,19 +105,24 @@ export function createCoastScreenshots(o: {
       const existing = files(id)
       const prior = existing.filter(f => Number(f.split('-')[0]) < from).at(-1)
       let previous = last && prior === fileOf(last) ? last : undefined
-      let pixels = previous?.pixels ?? (prior ? await thumbnail(join(dir(id), prior)) : undefined)
+      let pixels = previous?.pixels ?? (prior ? await thumbnail(await imagePath(id, prior)) : undefined)
       // After an interrupted import, recover the last saved view for comparison.
       if (prior && pixels && !previous) {
         const at = Number(prior.split('-')[0])
         if (at >= m.startedAt && at + 1000 <= m.endedAt!) {
-          const row = (await client.frames(at, at + 1000).catch(() => [])).find(f => fileOf(f) === prior)
+          const row = await client.shared({ at, id: Number(prior.split('-')[1].slice(0, -4)) }).catch(() => null)
           if (row) previous = { ...row, pixels }
         }
       }
       let earlier: Candidate | undefined
       const candidates: Candidate[] = []
-      for (const row of rows) {
+      for (const sampled of rows) {
         signal.throwIfAborted()
+        if (!possibleSharedWindow(sampled)) continue
+        stage('frames')
+        const row = await client.shared(sampled)
+        if (!row) continue
+        stage('image')
         const path = await client.image(row.id)
         const next = await thumbnail(path), change = pixels ? pixelChange(pixels, next) : 1
         const changedWords = earlier && (earlier.app !== row.app || earlier.domain !== row.domain || differentText(earlier.title + ' ' + earlier.text, row.title + ' ' + row.text))
@@ -125,10 +135,13 @@ export function createCoastScreenshots(o: {
       }
       signal.throwIfAborted()
       const note = o.store.notes(id)
-      const context = { title: m.title, notes: note.mine, summary: note.enhanced }
+      // A resumed recording's transcript clock may differ from wall time. In that case use the meeting notes.
+      const aligned = m.durationMs == null || Math.abs((m.endedAt! - m.startedAt) - m.durationMs) < 5_000
+      const discussion = aligned && candidates.length ? o.store.discussionDuring(id, from - m.startedAt - 20_000, to - m.startedAt + 20_000) : undefined
+      const context = { title: m.title, notes: note.mine, summary: note.enhanced, discussion }
       stage('selection')
       const picks = candidates.length ? await chooseScreens(await o.model.llm(signal), context, candidates, !!prior) : []
-      const selected = distinctResourceViews(picks, note.mine, previous)
+      const selected = distinctSharedViews(distinctResourceViews(picks, note.mine, previous), previous)
       console.info('COAST', `selection meeting=${id} sampled=${rows.length} candidates=${candidates.length} selected=${selected.length}`)
       stage('save')
       for (const f of selected) {
@@ -138,7 +151,7 @@ export function createCoastScreenshots(o: {
         if (existsSync(dest)) continue
         const partial = dest + '.part'
         await copyFile(f.path, partial)
-        if (eligible(id) && !signal.aborted) renameSync(partial, dest)
+        if (eligible(id) && !signal.aborted) { renameSync(partial, dest); o.store.markScreen(id, fileOf(f), 'shared') }
         else rmSync(partial, { force: true })
       }
       return selected.at(-1) ?? previous
@@ -146,7 +159,9 @@ export function createCoastScreenshots(o: {
   }
   async function imagePath(id: string, name: string) {
     const folder = await realpath(join(o.root, 'meetings'))
-    const expected = join(folder, id, 'coast', name)
+    const state = o.store.screenReviews(id).get(name)
+    if (state === 'hidden') throw Error('Screenshot excluded')
+    const expected = state === 'cropped' ? join(folder, id, 'coast', 'reviewed', name) : join(folder, id, 'coast', name)
     const info = await stat(expected)
     if (await realpath(expected) !== expected || !info.isFile() || info.size > 80 * 1024 * 1024) throw Error('Invalid screenshot')
     return expected
@@ -195,13 +210,67 @@ export function createCoastScreenshots(o: {
       if (!signal.aborted && eligible(id)) await recognizeSaved(id, signal)
     }, 'screenshots', id).catch(() => { failedAt(id, step) }).finally(() => { running.delete(id); o.changed(id) })
   }
+  // Review only previously attached frame IDs. A missing Coast record is retryable and keeps the old attachment.
+  function review(id: string) {
+    const meeting = eligible(id)
+    if (!o.cli || !meeting || running.has(id) || existsSync(jobFile(id))) return
+    const known = o.store.screenReviews(id)
+    const older = rawFiles(id).filter(name => !known.has(name))
+    if (!older.length) return
+    running.add(id); failed.delete(id); o.changed(id)
+    let step: CoastIssue = 'review'
+    void o.queue.enqueue(async signal => {
+      const temp = await mkdtemp(join(tmpdir(), 'yogurt-coast-'))
+      let unavailable = false
+      try {
+        const client = coastClient(o.cli!, temp, signal)
+        for (const name of older) {
+          if (signal.aborted || !eligible(id)) return
+          const [when, frameId] = name.slice(0, -4).split('-').map(Number)
+          if (when < meeting.startedAt || when >= meeting.endedAt!) { unavailable = true; continue }
+          try {
+            const shared = await client.shared({ at: when, id: frameId })
+            if (shared) {
+              const cropped = await client.image(frameId)
+              const folder = join(dir(id), 'reviewed')
+              mkdirSync(folder, { recursive: true, mode: 0o700 })
+              const dest = join(folder, name)
+              await copyFile(cropped, dest + '.part')
+              renameSync(dest + '.part', dest)
+            }
+            if (signal.aborted || !eligible(id)) return
+            o.store.markScreen(id, name, shared ? 'cropped' : 'hidden')
+          } catch { if (signal.aborted) return; unavailable = true }
+        }
+        if (eligible(id) && !signal.aborted) {
+          o.indexed()
+          step = 'ocr'
+          await recognizeSaved(id, signal)
+          if (unavailable) { step = 'review'; throw Error('Some Coast records unavailable') }
+        }
+      } finally { await rm(temp, { recursive: true, force: true }) }
+    }, 'screenshots', id).catch(() => failedAt(id, step)).finally(() => { running.delete(id); o.changed(id) })
+  }
+  function undoReview(id: string) {
+    if (running.has(id) || !eligible(id)) return
+    o.store.writeAtomically(() => {
+      for (const [name, state] of o.store.screenReviews(id)) if (state !== 'shared') o.store.markScreen(id, name, null)
+    })
+    failed.delete(id); o.changed(id); o.indexed(); schedule(id)
+  }
   function view(id: string): CoastView | null {
     if (!eligible(id)) return null
     const pending = existsSync(jobFile(id))
     if (!pending && !failed.has(id) && !existsSync(dir(id))) return null
     const issue = failed.get(id)
-    if (issue) return { files: files(id), status: 'error', issue }
-    return { files: files(id), status: running.has(id) ? 'working' : pending ? 'retry' : 'done' }
+    const names = rawFiles(id), reviewed = o.store.screenReviews(id)
+    return {
+      files: names.filter(name => reviewed.get(name) !== 'hidden'),
+      status: running.has(id) ? 'working' : issue ? 'error' : pending ? 'retry' : 'done',
+      ...(issue ? { issue } : {}),
+      ...(o.cli && !pending ? { reviewable: names.filter(name => !reviewed.has(name)).length } : {}),
+      canUndoReview: names.some(name => ['cropped', 'hidden'].includes(reviewed.get(name) ?? '')),
+    }
   }
   return {
     start(id: string, at: number) { if (o.cli) live = { id, since: at, spans: [] } },
@@ -213,7 +282,7 @@ export function createCoastScreenshots(o: {
       live = undefined
       flush(id)
     },
-    schedule, view,
+    schedule, view, review, undoReview,
     summaryImages(id: string) {
       if (!eligible(id)) return []
       const saved = new Set(files(id))
@@ -237,13 +306,15 @@ export function createCoastScreenshots(o: {
     async image(id: string, name: unknown, size?: CoastPreviewSize) {
       if (!eligible(id) || typeof name !== 'string' || !fileName.test(name)) return null
       try {
+        const state = o.store.screenReviews(id).get(name)
+        const stillVisible = () => eligible(id) && o.store.screenReviews(id).get(name) === state
         const path = await imagePath(id, name)
         if (size) {
           const preview = await readPreview(path, previewSizes[size])
-          return preview && eligible(id) ? 'data:image/jpeg;base64,' + preview.toString('base64') : null
+          return preview && stillVisible() ? 'data:image/jpeg;base64,' + preview.toString('base64') : null
         }
         const png = await readFile(path)
-        if (!eligible(id) || !png.subarray(0, pngSignature.length).equals(pngSignature)) return null
+        if (!stillVisible() || !png.subarray(0, pngSignature.length).equals(pngSignature)) return null
         return 'data:image/png;base64,' + png.toString('base64')
       } catch { return null }
     },

@@ -656,6 +656,7 @@ case "events":
       "calendarId": e.calendar.calendarIdentifier, "calendarSource": e.calendar.source.title,
     ]
     if let external = e.calendarItemExternalIdentifier, !external.isEmpty { o["externalId"] = external }
+    if e.hasRecurrenceRules || e.isDetached || e.occurrenceDate != nil, let series = e.calendarItemExternalIdentifier { o["seriesId"] = series }
     if let l = e.location, !l.isEmpty { o["location"] = l }
     if let n = e.notes, !n.isEmpty { o["notes"] = String(n.prefix(2000)) }
     if let u = e.url { o["url"] = u.absoluteString }
