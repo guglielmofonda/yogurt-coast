@@ -44,7 +44,7 @@ export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error'
 export type YogurtApi = {
   coast: {
     get(id: string): Promise<CoastView | null>
-    image(id: string, file: string): Promise<string | null>
+    image(id: string, file: string, size?: 'thumbnail'): Promise<string | null>
     retry(id: string): Promise<void>
     onChange(cb: (id: string) => void): () => void
   }

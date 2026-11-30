@@ -1,8 +1,49 @@
-.coast-screenshots p, .coast-screenshots figcaption { margin: .5rem 0; color: var(--muted); font-size: 13px; }
-.coast-screenshots figure { margin: 0; }
-.coast-preview { display: block; width: 100%; cursor: zoom-in; }
-.coast-preview img { width: 100%; max-height: min(58vh, 650px); object-fit: contain; border-radius: 6px; }
-.coast-screenshots figcaption { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
-.coast-screenshots figcaption button + button { margin-left: .35rem; }
-.app-modal:has(.coast-full-image) { width: min(96vw, 1500px); max-width: 96vw; }
-.coast-full-image { display: block; max-width: 100%; max-height: 75vh; object-fit: contain; margin: auto; }
+.coast-screenshots p, .coast-viewer p {
+  margin: .5rem 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.coast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 20px 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.coast-grid li { min-width: 0; }
+
+.coast-tile {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+  padding: 0;
+  text-align: start;
+  cursor: zoom-in;
+  border-radius: 8px;
+}
+
+.coast-tile-frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.coast-tile-frame img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.coast-tile time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.coast-tile:hover .coast-tile-frame { border-color: var(--muted); }
+.coast-tile:focus .coast-tile-frame { outline: 2px solid var(--focus); outline-offset: 1px; }
+.coast-tile:hover time, .coast-tile:focus time { color: var(--ink); }
+
+.app-modal:has(.coast-viewer) { width: min(96vw, 1500px); max-width: 96vw; }
+.coast-viewer { display: grid; place-items: center; min-height: min(35vh, 240px); }
+.coast-full-image { display: block; max-width: 100%; max-height: 75vh; object-fit: contain; }

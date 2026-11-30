@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { copyFile, mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises'
+import { copyFile, mkdtemp, open, readFile, realpath, rm, stat } from 'node:fs/promises'
+import { nativeImage } from 'electron'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { CoastIssue, CoastView } from '../shared/types'
@@ -15,6 +16,28 @@ const fileName = /^\d{10,14}-[1-9]\d{0,15}\.png$/
 const windowMs = 80_000
 const fileOf = (f: { at: number; id: number }) => `${f.at}-${f.id}.png`
 
+const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex')
+const previewSize = 512
+
+async function readPreview(path: string): Promise<Buffer | null> {
+  const header = Buffer.alloc(24)
+  const handle = await open(path, 'r')
+  try {
+    const { bytesRead } = await handle.read(header, 0, header.length, 0)
+    if (bytesRead !== header.length || !header.subarray(0, 8).equals(pngSignature) || header.toString('ascii', 12, 16) !== 'IHDR') return null
+  } finally { await handle.close() }
+
+  const width = header.readUInt32BE(16), height = header.readUInt32BE(20)
+  if (!width || !height) return null
+  const ratio = Math.min(1, previewSize / Math.max(width, height))
+  const size = { width: Math.max(1, Math.round(width * ratio)), height: Math.max(1, Math.round(height * ratio)) }
+  const image = process.platform === 'linux'
+    ? nativeImage.createFromBuffer(await readFile(path))
+    : await nativeImage.createThumbnailFromPath(path, size)
+  // On Retina, the OS can include a larger representation than requested. Encode at the gallery's pixel size.
+  return image.isEmpty() ? null : image.resize(size).toJPEG(82)
+}
+
 export function createCoastScreenshots(o: {
   root: string; cli?: string; store: Store; model: Pick<NotesModel, 'llm'>; queue: Queue; changed(id: string): void
   recognize?(path: string): Promise<string>; indexed(): void
@@ -24,7 +47,7 @@ export function createCoastScreenshots(o: {
   const jobFile = (id: string) => join(jobs, id + '.json')
   const dir = (id: string) => join(o.root, 'meetings', id, 'coast')
   const files = (id: string) => existsSync(dir(id))
-    ? readdirSync(dir(id), { withFileTypes: true }).filter(f => f.isFile() && fileName.test(f.name)).map(f => f.name).sort() : []
+    ? readdirSync(dir(id), { withFileTypes: true }).filter(f => f.isFile() && fileName.test(f.name)).map(f => f.name).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : []
   const running = new Set<string>(), failed = new Map<string, CoastIssue>()
   const unsaved = new Map<string, Span[]>()
   let live: { id: string; since: number | null; spans: Span[] } | undefined
@@ -202,11 +225,16 @@ export function createCoastScreenshots(o: {
       for (const id of ids) if (isId(id)) schedule(id)
     },
     forget(id: string) { unsaved.delete(id); failed.delete(id); rmSync(jobFile(id), { force: true }) },
-    async image(id: string, name: unknown) {
+    async image(id: string, name: unknown, size?: 'thumbnail') {
       if (!eligible(id) || typeof name !== 'string' || !fileName.test(name)) return null
       try {
-        const png = await readFile(await imagePath(id, name))
-        if (!eligible(id) || !png.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return null
+        const path = await imagePath(id, name)
+        if (size === 'thumbnail') {
+          const preview = await readPreview(path)
+          return preview && eligible(id) ? 'data:image/jpeg;base64,' + preview.toString('base64') : null
+        }
+        const png = await readFile(path)
+        if (!eligible(id) || !png.subarray(0, pngSignature.length).equals(pngSignature)) return null
         return 'data:image/png;base64,' + png.toString('base64')
       } catch { return null }
     },

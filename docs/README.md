@@ -7,7 +7,7 @@ Start with the [Mac build instructions](building.md#run-on-your-mac). Yogurt + C
 1. Install **Coast Local** in **Applications**, open it, allow screen recording, and enable its local CLI bridge. Keep Coast running while you use the screenshot feature. [Get Coast Local](https://coast.app/)
 2. Open Yogurt + Coast and finish the local model setup. If you installed Coast after opening Yogurt, quit and reopen Yogurt so it detects the bridge.
 3. Choose **Start recording**. Take notes as usual. When recording stops, Yogurt asks Coast for frames from the recorded intervals and skips pauses. A local model uses screen changes, window titles, available text, and meeting context to select useful frames.
-4. Open the finished meeting’s **Screenshots** tab. Click an image to enlarge it. Use **Previous** and **Next** when several images were selected.
+4. Open the finished meeting’s **Screenshots** tab. Scroll through the thumbnails in capture order. Click any screenshot to open it at full size. Press **Esc** to return to the same place in the grid.
 
 Coast controls when it captures your screen. The recording window controls which frames Yogurt imports. If the gallery says **Screenshot selection is incomplete**, check that Coast is running and its local bridge is available, then click **Try again**. **No screenshots selected for this call** means processing finished with an empty selection.
 

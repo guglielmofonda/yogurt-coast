@@ -1,5 +1,7 @@
 import { _electron, expect, test } from '@playwright/test'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -80,5 +82,93 @@ test('imports only after stop, retries Coast, excludes pauses, and reopens a sav
     await page.getByTestId('citation-open').filter({ hasText: 'Open screenshot' }).click()
     await expect(screenshots).toHaveAttribute('aria-selected', 'true')
     await expect(gallery.getByRole('img')).toBeVisible()
+  } finally { await app.close() }
+})
+
+test('browses a scrollable grid, opens any original, and jumps to a screenshot search hit', async ({}, info) => {
+  const profile = mkdtempSync(join(process.env.YOGURT_TEST_ROOT ?? tmpdir(), 'coast-gallery-'))
+  const app = await _electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile,
+  } })
+  try {
+    const page = await app.firstWindow()
+    await expect(page.getByTestId('home')).toBeVisible()
+    const win = await app.browserWindow(page)
+    await win.evaluate(w => w.setContentSize(1200, 740))
+    const id = randomUUID()
+    const folder = join(profile, 'meetings', id, 'coast')
+    mkdirSync(folder, { recursive: true })
+    const start = new Date(2026, 0, 12, 10).getTime()
+    const frames = Array.from({ length: 24 }, (_, index) => start + index * 60_000)
+    const file = (index: number) => `${frames[index]}-${index + 1}.png`
+    const slides = await page.evaluate(count => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 800
+      canvas.height = 500
+      const ctx = canvas.getContext('2d')!
+      return Array.from({ length: count }, (_, i) => {
+        ctx.fillStyle = ['#254e67', '#604163', '#265951', '#704634'][i % 4]
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.fillStyle = 'white'
+        ctx.font = '36px sans-serif'
+        ctx.fillText(`Workshop slide ${i + 1}`, 48, 88)
+        return canvas.toDataURL().split(',')[1]
+      })
+    }, frames.length)
+    // Write in reverse order to ensure timestamps determine the layout.
+    for (let i = frames.length - 1; i >= 0; i--) writeFileSync(join(folder, file(i)), slides[i], 'base64')
+    const db = new DatabaseSync(join(profile, 'yogurt.db'))
+    try {
+      db.prepare("INSERT INTO meetings(id,title,state,started_at,ended_at) VALUES(?,?,'done',?,?)")
+        .run(id, 'Workshop review', start, frames.at(-1)! + 60_000)
+      db.prepare('INSERT INTO notes(meeting_id,mine) VALUES(?,?)').run(id, 'Workshop notes')
+      db.prepare('INSERT INTO coast_screen_text(meeting_id,file,captured_at,text) VALUES(?,?,?,?)')
+        .run(id, file(23), frames[23], 'Ultramarine storyboard')
+    } finally { db.close() }
+
+    await page.evaluate(id => window.yogurt.nav.go(`/note/${id}`), id)
+    const tab = page.getByRole('tab', { name: 'Screenshots' })
+    await tab.click()
+    const gallery = page.getByRole('tabpanel', { name: 'Screenshots' })
+    const grid = gallery.getByRole('list')
+    const tiles = grid.getByRole('button')
+    await expect(tiles).toHaveCount(frames.length)
+    expect(await tiles.evaluateAll(buttons => buttons.map(b => Number(b.getAttribute('data-captured-at'))))).toEqual(frames)
+    const columns = () => grid.evaluate(list => getComputedStyle(list).gridTemplateColumns.split(' ').length)
+    const wideColumns = await columns()
+    expect(wideColumns).toBeGreaterThan(1)
+    const previews = grid.locator('img[src^="data:image/jpeg;"]')
+    await expect(tiles.first().getByRole('img')).toBeVisible()
+    expect(await previews.count()).toBeLessThan(frames.length)
+    expect(await tiles.first().getByRole('img').evaluate(img => {
+      const { naturalWidth, naturalHeight } = img as HTMLImageElement
+      return [naturalWidth, naturalHeight]
+    })).toEqual([512, 320])
+    await expect(tiles.nth(wideColumns).getByRole('img')).toBeVisible()
+    await page.screenshot({ path: info.outputPath('screenshot-grid.png') })
+
+    const selected = tiles.nth(16)
+    const time = await selected.locator('time').innerText()
+    await selected.click()
+    const dialog = page.getByRole('dialog', { name: 'Screenshot · ' + time })
+    await expect(dialog.getByRole('img')).toHaveAttribute('src', 'data:image/png;base64,' + slides[16])
+    await page.keyboard.press('Escape')
+    await expect(selected).toBeFocused()
+    await expect(selected).toBeInViewport()
+
+    await page.setViewportSize({ width: 540, height: 600 })
+    await expect.poll(columns).toBe(2)
+    await page.setViewportSize({ width: 420, height: 600 })
+    await expect.poll(columns).toBe(1)
+    expect(await grid.evaluate(list => list.scrollWidth <= list.clientWidth)).toBe(true)
+    await page.getByTestId('note-notes-tab').click()
+    await page.keyboard.press('Meta+k')
+    await page.getByTestId('search-input').fill('Ultramarine storyboard')
+    await page.getByTestId('search-result').filter({ hasText: /Screenshot.*Ultramarine/i }).click()
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
+    await expect(tiles.last()).toBeFocused()
+    await expect(tiles.last()).toBeInViewport()
+    await tiles.last().press('Enter')
+    await expect(page.getByTestId('coast-full-image').getByRole('img')).toHaveAttribute('src', 'data:image/png;base64,' + slides[23])
   } finally { await app.close() }
 })

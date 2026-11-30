@@ -15,16 +15,71 @@ function issueMessage(issue: CoastView['issue']) {
   }
 }
 
+const captureTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+const capturedAt = (file: string) => Number(file.split('-')[0])
+
+function ScreenshotTile({ id, file, onOpen }: { id: string; file: string; onOpen(file: string): void }) {
+  const button = useRef<HTMLButtonElement>(null)
+  const [preview, setPreview] = useState<string | null>()
+  const at = capturedAt(file)
+  const time = captureTime.format(at)
+
+  useEffect(() => {
+    const tile = button.current
+    if (!tile) return
+    let current = true
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      observer.disconnect()
+      void window.yogurt.coast.image(id, file, 'thumbnail').then(
+        url => { if (current) setPreview(url) },
+        () => { if (current) setPreview(null) },
+      )
+    }, { rootMargin: '160px 0px' })
+    observer.observe(tile)
+    return () => { current = false; observer.disconnect() }
+  }, [id, file])
+
+  return <li>
+    <button type="button" className="coast-tile" ref={button} data-captured-at={at}
+      aria-label={t('Enlarge screenshot') + ' · ' + time} onClick={() => onOpen(file)}>
+      <span className="coast-tile-frame">
+        {preview && <img src={preview} alt={t('Screenshot') + ' · ' + time} />}
+        {preview === null && <span>{t('This screenshot could not be read.')}</span>}
+      </span>
+      <time dateTime={new Date(at).toISOString()}>{time}</time>
+    </button>
+  </li>
+}
+
+function ScreenshotViewer({ id, file, onClose }: { id: string; file: string; onClose(): void }) {
+  const [url, setUrl] = useState<string | null>()
+  const label = t('Screenshot') + ' · ' + captureTime.format(capturedAt(file))
+  useEffect(() => {
+    let current = true
+    void window.yogurt.coast.image(id, file).then(
+      image => { if (current) setUrl(image) },
+      () => { if (current) setUrl(null) },
+    )
+    return () => { current = false }
+  }, [id, file])
+  return <Modal title={label} onCancel={onClose} testId="coast-full-image">
+    <div className="coast-viewer">
+      {url ? <img className="coast-full-image" src={url} alt={label} /> :
+        <p role="status">{url === null ? t('This screenshot could not be read.') : t('Loading…')}</p>}
+    </div>
+    <div className="modal-actions"><ModalClose data-dialog-cancel className="workspace-button">{t('Close')}</ModalClose></div>
+  </Modal>
+}
+
 export function CoastScreenshots({ id, active, target }: { id: string; active: boolean; target?: { screenCapturedAt?: number; seq: number } }) {
   const [view, setView] = useState<CoastView | null>()
   const [readFailed, setReadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const appliedTarget = useRef<number | undefined>(undefined)
-  const [index, setIndex] = useState(0), [expanded, expand] = useState(false)
-  const [image, setImage] = useState<{ file: string; url: string | null } | null>(null)
-  const count = view?.files.length ?? 0
-  const position = Math.min(index, Math.max(0, count - 1))
-  const file = view?.files[position]
+  const grid = useRef<HTMLOListElement>(null)
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const files = view?.files ?? []
   useEffect(() => {
     if (!active) return
     let current = true, request = 0
@@ -40,19 +95,14 @@ export function CoastScreenshots({ id, active, target }: { id: string; active: b
   }, [id, active, attempt])
   useEffect(() => {
     if (!active || !view || target?.screenCapturedAt == null || appliedTarget.current === target.seq) return
-    const match = view.files.findIndex(f => Number(f.split('-')[0]) === target.screenCapturedAt)
-    if (match >= 0) { setIndex(match); appliedTarget.current = target.seq }
+    const tile = grid.current?.querySelector<HTMLButtonElement>(`button[data-captured-at="${target.screenCapturedAt}"]`)
+    if (tile) {
+      tile.scrollIntoView({ block: 'nearest' })
+      tile.focus({ preventScroll: true })
+      appliedTarget.current = target.seq
+    }
   }, [active, view, target])
-  useEffect(() => {
-    let current = true
-    if (file) void window.yogurt.coast.image(id, file).then(url => { if (current) setImage({ file, url }) },
-      () => { if (current) setImage({ file, url: null }) })
-    return () => { current = false }
-  }, [id, file])
 
-  const url = image?.file === file ? image?.url : undefined
-  const time = file ? new Date(Number(file.split('-')[0])).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : ''
-  const label = t('Screenshot') + ' · ' + time
   return <section className="coast-screenshots" aria-label={t('Coast screenshots')} data-testid="coast-screenshots">
     {readFailed && <InlineError testId="coast-read-error" retry={() => setAttempt(n => n + 1)} />}
     {!readFailed && view === undefined && <p role="status">{t('Loading…')}</p>}
@@ -62,19 +112,11 @@ export function CoastScreenshots({ id, active, target }: { id: string; active: b
       <p>{issueMessage(view.issue)}</p>
       <button className="workspace-button" onClick={() => void window.yogurt.coast.retry(id)}>{t('Try again')}</button>
     </div>}
-    {view?.status === 'done' && !count && <p>{t('No screenshots selected for this call.')}</p>}
-    {!!count && <figure>
-      {url ? <button type="button" aria-label={t('Enlarge screenshot')} className="coast-preview" onClick={() => expand(true)}><img src={url} alt={label} /></button>
-        : <p role="status">{url === null ? t('This screenshot could not be read.') : t('Loading…')}</p>}
-      <figcaption>
-        <span aria-live="polite">{time} · {position + 1} / {count}</span>
-        {count > 1 && <span><button className="workspace-button" disabled={position === 0} onClick={() => setIndex(position - 1)}>{t('Previous')}</button>
-          <button className="workspace-button" disabled={position + 1 === count} onClick={() => setIndex(position + 1)}>{t('Next')}</button></span>}
-      </figcaption>
-    </figure>}
-    {expanded && url && <Modal title={label} onCancel={() => expand(false)} testId="coast-full-image">
-      <img className="coast-full-image" src={url} alt={label} />
-      <div className="modal-actions"><ModalClose data-dialog-cancel className="workspace-button">{t('Close')}</ModalClose></div>
-    </Modal>}
+    {view?.status === 'done' && !files.length && <p>{t('No screenshots selected for this call.')}</p>}
+    {files.length > 0 && <ol className="coast-grid" ref={grid}>
+      {files.map(file => <ScreenshotTile key={file} id={id} file={file} onOpen={setExpanded} />)}
+    </ol>}
+    {active && expanded && files.includes(expanded) &&
+      <ScreenshotViewer key={expanded} id={id} file={expanded} onClose={() => setExpanded(null)} />}
   </section>
 }
