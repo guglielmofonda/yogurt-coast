@@ -157,6 +157,10 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
     for (const r of snap.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'companion\\_%' ESCAPE '\\'").all() as Row[]) snap.exec(`DROP TRIGGER "${String(r.name)}"`)
     snap.exec('DROP TABLE IF EXISTS companion_changes; DROP TABLE IF EXISTS companion_devices; DROP TABLE IF EXISTS companion_meta')
     if (columns(snap, 'meetings').some((c) => c.name === 'trashed_at')) snap.prepare('DELETE FROM meetings WHERE trashed_at IS NOT NULL').run()
+    // Profile summaries are derived from this device's visible meetings. Rebuild them with the destination's local model.
+    for (const table of ['person_summaries', 'person_summary_jobs', 'person_summary_changes']) {
+      if (columns(snap, table).length) snap.exec(`DELETE FROM ${table}`)
+    }
     // and VACUUM so none of it is left in the file's free pages
     snap.exec('VACUUM')
     const ids = (snap.prepare('SELECT id FROM meetings').all() as Row[]).map((r) => r.id).filter(isId)

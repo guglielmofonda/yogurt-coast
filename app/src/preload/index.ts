@@ -289,7 +289,15 @@ const api: YogurtApi = {
     onLanguage: (cb) => { const f = (_e: unknown, locale: string) => cb(locale); ipcRenderer.on('settings:language', f); return () => { ipcRenderer.off('settings:language', f) } },
     setSpoken: (v) => ipcRenderer.invoke('settings:spoken', v),
   },
-  people: { list: () => ipcRenderer.invoke('people:list') },
+  people: {
+    list: () => ipcRenderer.invoke('people:list'),
+    summary: (id, retry) => ipcRenderer.invoke('people:summary', id, retry),
+    onSummary: cb => {
+      const on = (_e: unknown, id: string) => cb(id)
+      ipcRenderer.on('people:summary-changed', on)
+      return () => { ipcRenderer.removeListener('people:summary-changed', on) }
+    },
+  },
   search: { query: (q, folder, people) => ipcRenderer.invoke('search:query', q, folder, people), people: () => ipcRenderer.invoke('search:people') },
   folders: {
     suggestion: (id) => ipcRenderer.invoke('folders:suggestion', id),

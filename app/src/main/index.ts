@@ -1,4 +1,5 @@
 import { canPrep, meetingHistory } from './meetingPrep'
+import { createPersonSummaries } from './personSummaries'
 import { peopleCalendarRange, peopleDirectory } from './peopleDirectory'
 import { askModelId, inspectAskFile } from './askModels'
 import { createGoogleCalendar } from './googleCalendar'
@@ -756,7 +757,7 @@ app.whenReady().then(() => {
   // first run: the notes model lands after recording already works; jobs wait in the queue for it
   // the embedding model (meaning search across meetings) runs in the same worker and is let go with the notes model
   const embedder = createEmbedder({ engine, modelPath: () => setup.installed()?.embed, id: bundledCatalog.embedding.id, dims: bundledCatalog.embedding.dims })
-  const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: () => { void model.unload().catch(e => console.error('letting the notes model go failed', e)); void embedder.unload() }, modelReady: kind => kind === 'ask-model' || (kind === 'chat' ? !!setup.askPath() : !!setup.notesPath()) })
+  const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: () => { void model.unload().catch(e => console.error('letting the notes model go failed', e)); void embedder.unload() }, modelReady: kind => kind === 'ask-model' || ((kind === 'chat' || kind === 'person-summary') ? !!setup.askPath() : !!setup.notesPath()) })
   ipcMain.handle('setup:remove-upgrade', () => setup.removeUpgrade(remove => queue.enqueue(async () => {
     await model.unload()
     remove()
@@ -772,6 +773,23 @@ app.whenReady().then(() => {
   }
   const directoryNow = () => isFake() ? fakeNow() : Date.now()
   ipcMain.handle('people:list', () => directoryAt(directoryNow()))
+  const personSummaries = createPersonSummaries({
+    store, queue, directory: () => directoryAt(directoryNow()),
+    localModel: () => {
+      const path = setup.askPath()
+      if (!path) return undefined
+      const id = askModelId(path)
+      return { path, name: setup.state.askModels?.find(option => option.id === id)?.name || basename(path) }
+    },
+    load: (signal, path) => model.llm(signal, path),
+    language: () => summaryLanguageSetting(loadSettings(settingsFile)),
+    changed: id => win?.webContents.send('people:summary-changed', id),
+  })
+  ipcMain.handle('people:summary', (_e, id: unknown, retry: unknown) =>
+    typeof id === 'string' && /^[0-9a-f]{64}$/.test(id) ? personSummaries.view(id, retry === true) : { status: 'empty' })
+  onMeetingStopSaved(() => personSummaries.wake())
+  setup.onNotesModel(() => personSummaries.wake())
+  app.on('will-quit', () => personSummaries.close())
   const prepHistory = async (meeting: Meeting, at: number) =>
     canPrep(meeting) ? meetingHistory(store, meeting, at, await directoryAt(at)) : []
   ipcMain.handle('meetings:history', (_e, id: unknown) => {
@@ -807,7 +825,7 @@ app.whenReady().then(() => {
     transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) },
     send: (v) => win?.webContents.send('notes:changed', v),
     // the notes are written: the meeting goes into the library for chat across meetings
-    changed: () => { win?.webContents.send('meetings:changed'); void indexer.schedule() },
+    changed: () => { win?.webContents.send('meetings:changed'); void indexer.schedule(); personSummaries.wake() },
   })
   const nativeOCR = isFake() && process.platform === 'darwin' ? createHelperRunner(helperPath).run : runHelper
   const coast = createCoastScreenshots({ root: userDataDir(), store, queue, model,
@@ -912,7 +930,7 @@ app.whenReady().then(() => {
   const mainWindowRequest = (e: Electron.IpcMainInvokeEvent) => e.sender === win?.webContents && e.senderFrame === e.sender.mainFrame
   const chooseAskModel = async (id: string | null, file?: Awaited<ReturnType<typeof inspectAskFile>>) => {
     const result = await setup.chooseAskModel(id, path => queue.enqueue(async signal => { await model.llm(signal, path) }, 'ask-model'), file)
-    if (result === 'selected') { queue.modelArrived(); conversations.refresh() }
+    if (result === 'selected') { queue.modelArrived(); conversations.refresh(); personSummaries.wake() }
     return result
   }
   ipcMain.handle('setup:choose-ask-model', (e, id: unknown) => {
@@ -1164,7 +1182,7 @@ app.whenReady().then(() => {
   onMeetingStart(reminder.started)
   onMeetingStop(reminder.stopped)
   ipcMain.handle('meetings:take-recording-reminder', () => reminder.take())
-  onMeetingChange(() => win?.webContents.send('meetings:changed'))
+  onMeetingChange(() => { win?.webContents.send('meetings:changed'); personSummaries.wake() })
   ipcMain.handle('meetings:get', (_e, id: unknown) => {
     const m = isId(id) ? getMeeting(id) : undefined
     if (m) store.noteOpened(m.id)

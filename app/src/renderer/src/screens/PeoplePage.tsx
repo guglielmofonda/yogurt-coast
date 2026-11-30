@@ -6,6 +6,7 @@ import { initials } from '../../../shared/people'
 import { CalendarDays, ChevronLeft, ChevronRight, MeetingFile, Search, UsersRound } from '../components/Icons'
 import { InlineError } from '../components/InlineError'
 import { toasts } from '../components/TrashToast'
+import { PersonSummaryCard } from './PersonSummaryCard'
 import './PeoplePage.css'
 
 const searchable = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
@@ -79,6 +80,7 @@ export function PeoplePage({ personId, go, open }: { personId?: string; go: (rou
       </header>
       {(error || data?.calendarIncomplete) && <InlineError testId="people-read-error" retry={retry}>{error ? undefined : t("Yogurt couldn't read your calendars.")}</InlineError>}
       {!data ? !error && <p className="people-empty" role="status">{t('Loading…')}</p> : personId ? !person ? <p className="people-empty">{t('No matches')}</p> : <>
+        <PersonSummaryCard key={person.id} id={person.id} directory={data} open={open} />
         {person.upcoming.length > 0 && <section><h2>{t('Coming up')}</h2><ul>{person.upcoming.map(key => historyRow(key))}</ul></section>}
         {person.previous.length > 0 && <section><h2>{t('Previous meetings')} <span>{person.previous.length}</span></h2>
           <ul>{person.previous.slice(0,previousLimit).map(({key,match}) => historyRow(key,match))}</ul>

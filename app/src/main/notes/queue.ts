@@ -6,8 +6,8 @@ import { CONTEXT } from '../../shared/engine-protocol'
  * meeting records, and gives way to anything else (run again after: what it did stays done).
  * folder: one folder proposal per meeting, with the same priority and recording policy as indexing.
  */
-export type JobKind = 'names' | 'enhance' | 'chat' | 'ask-model' | 'readahead' | 'index' | 'folder' | 'screenshots'
-const background = (kind: JobKind) => kind === 'index' || kind === 'folder' || kind === 'screenshots'
+export type JobKind = 'names' | 'enhance' | 'chat' | 'ask-model' | 'readahead' | 'index' | 'folder' | 'screenshots' | 'person-summary'
+const background = (kind: JobKind) => kind === 'index' || kind === 'folder' || kind === 'screenshots' || kind === 'person-summary'
 /** A job gets a signal: aborted when a recording starts on a small Mac. It is then run again from the start later. */
 export type Job = (signal: AbortSignal) => Promise<void>
 

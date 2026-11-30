@@ -1,4 +1,8 @@
 {
+  "No meeting content to summarize yet.": "要約できる会議の内容はまだありません。",
+  "Waiting for a local model": "ローカルモデルを待機中",
+  "Written on this device": "このデバイスで作成",
+  "Source meetings": "参照した会議",
   "Search people": "人を検索",
   "No people yet": "まだ誰もいません",
   "People appear here when you add attendees to a note or select a calendar with invitees.": "ノートに参加者を追加するか、招待者のいるカレンダーを選ぶと、ここに表示されます。",

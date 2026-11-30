@@ -70,3 +70,44 @@ test('People in the sidebar opens a searchable local profile, its past note and 
     await expect(directory.getByRole('button',{name:/Maya Lane/})).toBeVisible()
   } finally { await app.close() }
 })
+
+test('a completed call refreshes the attendee summary even before the profile is opened', async () => {
+  const profile = mkdtempSync(join(tmpdir(),'people-summary-'))
+  const app = await electron.launch({args:[join(import.meta.dirname,'../out/main/index.js')],env:{
+    ...process.env, YOGURT_FAKE:'1', YOGURT_USER_DATA:profile, YOGURT_FAKE_LLM_MS:'1',
+  }})
+  try {
+    const page = await app.firstWindow()
+    await expect(page.getByTestId('home')).toBeVisible()
+    const guest = {name:'Lina March',email:'lina.march@example.test'}
+    const prior = randomUUID(), db = new DatabaseSync(join(profile,'yogurt.db'))
+    try {
+      db.prepare("INSERT INTO meetings(id,title,state,started_at,attendees) VALUES(?,?,'done',?,?)")
+        .run(prior,'Print review',Date.now()-86_400_000,JSON.stringify([guest]))
+      db.prepare('INSERT INTO notes(meeting_id,mine) VALUES(?,?)').run(prior,'Lina chose the cobalt cover.')
+      const next = await page.evaluate(async guest => {
+        const call = await window.yogurt.meetings.start(null)
+        if ('error' in call) throw Error(call.error)
+        await window.yogurt.meetings.setAttendees(call.id,[guest])
+        const saved = await window.yogurt.notes.setMine(call.id,'Lina approved the Friday print run.',1)
+        if (saved.status !== 'saved') throw Error('Could not save the test note')
+        window.yogurt.meetings.stop(call.id)
+        return call.id
+      },guest)
+      await expect.poll(() => db.prepare('SELECT body FROM person_summaries WHERE body LIKE ? AND body LIKE ?')
+        .get('%cobalt%','%Friday print run%')?.body,{timeout:30_000}).toBeTruthy()
+
+      await page.getByTestId('nav-people').click()
+      const people=page.getByTestId('people-page')
+      await people.getByRole('searchbox').fill(guest.email)
+      await people.getByRole('button',{name:/Lina March/}).click()
+      const summary=people.getByTestId('person-summary')
+      await expect(summary).toContainText('Friday print run')
+      await expect(summary).toContainText('Written on this device')
+      await summary.getByText('Source meetings (2)').click()
+      await summary.getByRole('button',{name:/Print review/}).click()
+      await expect(page.getByTestId('note-title')).toContainText('Print review')
+      expect(next).not.toBe(prior)
+    } finally { db.close() }
+  } finally { await app.close() }
+})

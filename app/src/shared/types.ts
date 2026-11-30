@@ -33,6 +33,10 @@ export type PersonMeeting = { title: string; at: number; noteId?: string; eventI
 export type PersonRecord = Person & { id: string; upcoming: string[]; previous: Array<{ key: string; match: 'attendee' | 'calendar' | 'title' }> }
 export type PeopleDirectory = { people: PersonRecord[]; meetings: Record<string, PersonMeeting>; calendarIncomplete: boolean }
 
+export type PersonSummary =
+  | { status: 'empty' | 'updating' | 'waiting-model' | 'error' }
+  | { status: 'ready'; text: string; model: string; updatedAt: number; sources: { id: string; title: string; at: number }[] }
+
 export type PrepMeeting = { id: string; title: string; startedAt: number; preview: string; people: string[]; match: 'attendee' | 'calendar' | 'title' }
 export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error' | 'done' }
 
@@ -337,7 +341,11 @@ export type YogurtApi = {
     setSpoken(v: import('./spoken').Spoken): Promise<void>
   }
   /** finds meetings by date, title, attendees, folders, transcript and notes; nothing typed: the latest. folder: only the meetings in it */
-  people: { list(): Promise<PeopleDirectory> }
+  people: {
+    list(): Promise<PeopleDirectory>
+    summary(id: string, retry?: boolean): Promise<PersonSummary>
+    onSummary(cb: (id: string) => void): () => void
+  }
   search: { query(q: string, folder?: string, people?: Person[]): Promise<SearchResult[]>; people(): Promise<Person[]> }
   /** named folders of meetings; a meeting can be in several, and deleting a folder keeps its meetings */
   folders: {

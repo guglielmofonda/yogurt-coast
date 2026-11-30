@@ -29,3 +29,15 @@
 .people-empty { margin: 30px 0; font-size: 13px; color: var(--muted); }
 .people-empty h2 { margin: 8px 0; color: var(--ink); }
 .people-empty .workspace-button { margin-top: 12px; }
+
+.person-summary { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; }
+.person-summary h2 { margin: 0; }
+.person-summary-text { margin: 8px 0; line-height: 1.55; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
+.person-summary-credit, .person-summary-status { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+.person-summary details { margin-top: 10px; font-size: 12px; }
+.person-summary summary { cursor: pointer; color: var(--muted); width: fit-content; }
+.person-summary details ul { margin-top: 5px; }
+.person-summary details li { border: 0; }
+.person-summary details button { display: inline-flex; align-items: baseline; text-align: start; gap: 8px; padding: 4px 0; color: var(--accent); }
+.person-summary details button:hover { text-decoration: underline; }
+.person-summary details small { color: var(--muted); white-space: nowrap; }

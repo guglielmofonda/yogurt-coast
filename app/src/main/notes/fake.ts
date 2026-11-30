@@ -12,6 +12,10 @@ export class FakeEngine implements Engine {
   async chat(req: ChatRequest, onToken: (text: string) => void, signal?: AbortSignal): Promise<string> {
     const prompt = req.messages.at(-1)?.content ?? ''
     fakePrompts.notes.push(prompt)
+    if (prompt.startsWith('Write a short relationship summary')) {
+      const data = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1)) as { meetings: { excerpt: string }[] }
+      return this.stream(data.meetings.map(m => m.excerpt).join(' '), onToken, signal)
+    }
     if (prompt.startsWith('Select screenshots to attach')) return this.stream('[1]', onToken, signal)
     if (prompt.startsWith('Suggest one existing folder')) {
       const data = JSON.parse(prompt.slice(prompt.indexOf('{')))
