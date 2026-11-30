@@ -47,3 +47,20 @@
 .app-modal:has(.coast-viewer) { width: min(96vw, 1500px); max-width: 96vw; }
 .coast-viewer { display: grid; place-items: center; min-height: min(35vh, 240px); }
 .coast-full-image { display: block; max-width: 100%; max-height: 75vh; object-fit: contain; }
+
+.note-prose .summary-image-link {
+  display: inline;
+  margin-inline-start: .55em;
+  padding: 0 .15em;
+  border-radius: 3px;
+  color: var(--accent);
+  font-size: .82em;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+  cursor: pointer;
+  user-select: none;
+}
+
+.summary-image-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

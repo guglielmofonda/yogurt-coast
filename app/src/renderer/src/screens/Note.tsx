@@ -480,7 +480,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                   focus={primary === 'notes' && at?.ms === null && at.screenCapturedAt == null ? at : undefined} testId="note-mine" label={t('My notes')} className="min-h-[40vh]" markdown={notes.mine} placeholder={t('You can add notes here to guide the summary.')}
                   onChange={(md) => { typing.current = true; const next = { ...current.current!, mine: md }; current.current = next; setNotes(next); mineSave.change(md) }}
                   onBlur={() => { typing.current = false; mineSave.flush() }}
-                /> : <Enhanced key={id} presentation={summaryState} focus={primary === 'notes' && at?.ms === null && at.screenCapturedAt == null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
+                /> : <Enhanced key={id} screenshotMeeting={screenshotsAvailable && primary === 'notes' ? id : undefined} presentation={summaryState} focus={primary === 'notes' && at?.ms === null && at.screenCapturedAt == null ? at : undefined} notes={notes} disabled={starting} onChange={(md) => { setEditedHere(true); const next = { ...current.current!, enhanced: md }; current.current = next; setNotes(next); enhancedSave.change(md) }} onBlur={enhancedSave.flush} onRetry={requestRewrite} />}
           </NoteReadingPane>
           {screenshotsAvailable && <section hidden={primary !== 'screenshots'} id="note-screenshots-panel" role="tabpanel" aria-labelledby="note-screenshots-tab" tabIndex={0} className="note-content note-notes-pane">
             <div className="note-page-width note-notes-body">
@@ -577,7 +577,7 @@ function Title({ id, title, editing, onEdit }: { id: string; title: string; edit
 }
 
 /** The enhanced side: waiting, the draft as it is written, the saved notes (editable), or what went wrong */
-function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, focus }: { presentation: ReturnType<typeof useSummaryPresentation>; focus?: { match?: string; seq: number }; notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void }) {
+function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, focus, screenshotMeeting }: { screenshotMeeting?: string; presentation: ReturnType<typeof useSummaryPresentation>; focus?: { match?: string; seq: number }; notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void }) {
   const { status } = notes
   const handoff = presentation === 'handoff' || presentation === 'reset'
   const writing = presentation === 'waiting' || presentation === 'streaming' || handoff
@@ -623,7 +623,7 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
       {rewriting && <SummaryWaiting outline={false} part={status === 'writing' ? notes.part : undefined} />}
       <div ref={surface} className="summary-rewrite" data-rewriting={rewriting} data-handoff={handoff} data-resetting={presentation === 'reset'} style={handoff ? { minHeight: height.current } : undefined}>
         <div className="summary-result">
-          <Editor focus={focus} testId="note-enhanced-editor" label={t('Summary')} className="enhanced" markdown={handoff ? notes.enhanced ?? '' : writing ? draft : notes.enhanced ?? ''} streaming={writing && !handoff} editable={!writing && !rewriting && !disabled} onChange={onChange} onBlur={onBlur} />
+          <Editor screenshotMeeting={!writing && !rewriting ? screenshotMeeting : undefined} focus={focus} testId="note-enhanced-editor" label={t('Summary')} className="enhanced" markdown={handoff ? notes.enhanced ?? '' : writing ? draft : notes.enhanced ?? ''} streaming={writing && !handoff} editable={!writing && !rewriting && !disabled} onChange={onChange} onBlur={onBlur} />
         </div>
       </div>
       {/* the caret dot and the Summarizing pill show progress; a visible label here would ride the end of the text up and down */}

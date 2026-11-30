@@ -6,6 +6,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { docToMd, mdToDoc } from '../../../shared/markdown'
 import { citationTargetIndex } from '../../../shared/citations'
 import { EditorToolbar } from './EditorToolbar'
+import { SummaryImageLinks } from './SummaryImageLinks'
 import { inkKey, StreamingInk } from '../streamingInk'
 import { useReducedMotion } from '../motion'
 
@@ -25,6 +26,7 @@ const Mine = Mark.create({
 export function Editor(p: {
   focus?: { match?: string; seq: number }
   markdown: string
+  screenshotMeeting?: string
   label: string
   onChange?: (md: string) => void
   onBlur?: () => void
@@ -113,6 +115,7 @@ export function Editor(p: {
     <EditorContent editor={editor} />
     <i className="summary-heading-bar" aria-hidden="true" hidden />
   </div>
+    {editor && p.screenshotMeeting && <SummaryImageLinks key={p.screenshotMeeting} editor={editor} meetingId={p.screenshotMeeting} />}
     {editor && p.editable !== false && !p.streaming && <EditorToolbar editor={editor} />}
   </>
 }

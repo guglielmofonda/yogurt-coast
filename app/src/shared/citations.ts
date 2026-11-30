@@ -166,8 +166,8 @@ function sourceSentences(text: string): Array<{ text: string; index: number; end
     }))
   })
 }
-const common = new Set('a an and are as at be been but by can did do for from had has have he her his how i in is it its me my of on or our she so that the their them there these they this to was we were what when which who will with would you your'.split(' '))
-const tokens = (text: string) => new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(w => !common.has(w)))
+export const citationStopWords = new Set('a an and are as at be been but by can did do for from had has have he her his how i in is it its me my of on or our she so that the their them there these they this to was we were what when which who will with would you your'.split(' '))
+const tokens = (text: string) => new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(w => !citationStopWords.has(w)))
 
 /** The source is quoted, never generated. Ties (including no overlap) keep the earliest sentence. */
 export function citationPassage(excerpt: string, answerSentence: string): { before: string; match: string; after: string } {

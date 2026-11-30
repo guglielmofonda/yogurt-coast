@@ -842,6 +842,7 @@ app.whenReady().then(() => {
   onMeetingStop(m => { if (m.endedAt != null) coast.stopped(m.id, m.endedAt) })
   onMeetingStopSaved(m => coast.schedule(m.id))
   ipcMain.handle('coast:get', (_e, id: unknown) => isId(id) ? coast.view(id) : null)
+  ipcMain.handle('coast:summary-images', (_e, id: unknown) => isId(id) ? coast.summaryImages(id) : [])
   ipcMain.handle('coast:image', (_e, id: unknown, name: unknown, size: unknown) =>
     isId(id) && (size === undefined || size === 'thumbnail') ? coast.image(id, name, size) : null)
   ipcMain.handle('coast:retry', (_e, id: unknown) => { if (isId(id)) coast.schedule(id) })

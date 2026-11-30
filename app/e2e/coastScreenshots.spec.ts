@@ -172,3 +172,61 @@ test('browses a scrollable grid, opens any original, and jumps to a screenshot s
     await expect(page.getByTestId('coast-full-image').getByRole('img')).toHaveAttribute('src', 'data:image/png;base64,' + slides[23])
   } finally { await app.close() }
 })
+
+test('opens a referenced image over an existing editable summary and updates links after edits', async ({}, info) => {
+  const profile = mkdtempSync(join(process.env.YOGURT_TEST_ROOT ?? tmpdir(), 'coast-summary-'))
+  const app = await _electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile,
+  } })
+  try {
+    const page = await app.firstWindow()
+    await expect(page.getByTestId('home')).toBeVisible()
+    const id = randomUUID(), start = Date.now() - 3_600_000
+    const file = `${start + 10_000}-1.png`, missingFile = `${start + 20_000}-2.png`
+    const folder = join(profile, 'meetings', id, 'coast')
+    mkdirSync(folder, { recursive: true })
+    const png = readFileSync(join(import.meta.dirname, 'fixtures/coast-slide.png'))
+    writeFileSync(join(folder, file), png)
+    const paragraph = 'Enrollment goal **2,500**, current pace **1,740**.'
+    const summary = ['Workshop discussion', ...Array.from({ length: 22 }, (_, i) => '- Workshop topic ' + (i + 1)),
+      '- ' + paragraph, '- Contact the venue manager.'].join('\n')
+    const db = new DatabaseSync(join(profile, 'yogurt.db'))
+    try {
+      db.prepare("INSERT INTO meetings(id,title,state,started_at,ended_at) VALUES(?,?,'done',?,?)").run(id, 'Workshop', start, start + 60_000)
+      db.prepare('INSERT INTO notes(meeting_id,enhanced) VALUES(?,?)').run(id, summary)
+      const add = db.prepare('INSERT INTO coast_screen_text(meeting_id,file,captured_at,text) VALUES(?,?,?,?)')
+      add.run(id, file, start + 10_000, 'Enrollment goal 2500. Current pace 1740.')
+      add.run(id, missingFile, start + 20_000, 'Contact the venue manager.')
+    } finally { db.close() }
+
+    await page.evaluate(id => window.yogurt.nav.go(`/note/${id}`), id)
+    const summaryTab = page.getByRole('tab', { name: 'Summary' })
+    await summaryTab.click()
+    const editor = page.getByTestId('note-enhanced-editor')
+    const link = editor.getByRole('button', { name: /^Image · Open screenshot/ })
+    await expect(link).toHaveCount(1)
+    await expect(editor.locator('p').filter({ hasText: 'Enrollment goal' }).getByRole('button')).toHaveText('Image')
+    await link.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: info.outputPath('summary-image-link.png') })
+    const scrollTop = () => editor.evaluate(el => el.closest('.note-notes-pane')!.scrollTop)
+    const before = await scrollTop()
+    await link.press('Enter')
+    const dialog = page.getByTestId('coast-full-image')
+    await expect(dialog.getByRole('img')).toHaveAttribute('src', 'data:image/png;base64,' + png.toString('base64'))
+    await page.keyboard.press('Escape')
+    await expect(link).toBeFocused()
+    await expect(summaryTab).toHaveAttribute('aria-selected', 'true')
+    expect(await scrollTop()).toBe(before)
+    expect(await page.evaluate(async id => (await window.yogurt.notes.get(id)).enhanced, id)).toBe(summary)
+
+    await editor.fill('Book the courtyard for the team.')
+    await expect(link).toHaveCount(0)
+    await expect.poll(() => page.evaluate(async id => (await window.yogurt.notes.get(id)).enhanced, id)).toBe('Book the courtyard for the team.')
+    await editor.fill('The enrollment goal is 2500 with a current pace of 1740.')
+    await expect(link).toBeVisible()
+    await link.click()
+    await expect(dialog.getByRole('img')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(link).toBeFocused()
+  } finally { await app.close() }
+})

@@ -17,12 +17,13 @@ function issueMessage(issue: CoastView['issue']) {
 
 const captureTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 const capturedAt = (file: string) => Number(file.split('-')[0])
+export const screenshotTime = (file: string) => captureTime.format(capturedAt(file))
 
 function ScreenshotTile({ id, file, onOpen }: { id: string; file: string; onOpen(file: string): void }) {
   const button = useRef<HTMLButtonElement>(null)
   const [preview, setPreview] = useState<string | null>()
   const at = capturedAt(file)
-  const time = captureTime.format(at)
+  const time = screenshotTime(file)
 
   useEffect(() => {
     const tile = button.current
@@ -52,9 +53,9 @@ function ScreenshotTile({ id, file, onOpen }: { id: string; file: string; onOpen
   </li>
 }
 
-function ScreenshotViewer({ id, file, onClose }: { id: string; file: string; onClose(): void }) {
+export function ScreenshotViewer({ id, file, onClose }: { id: string; file: string; onClose(): void }) {
   const [url, setUrl] = useState<string | null>()
-  const label = t('Screenshot') + ' · ' + captureTime.format(capturedAt(file))
+  const label = t('Screenshot') + ' · ' + screenshotTime(file)
   useEffect(() => {
     let current = true
     void window.yogurt.coast.image(id, file).then(

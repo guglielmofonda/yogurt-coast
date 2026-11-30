@@ -122,6 +122,7 @@ const api: YogurtApi = {
   },
   coast: {
     get: id => ipcRenderer.invoke('coast:get', id),
+    summaryImages: id => ipcRenderer.invoke('coast:summary-images', id),
     image: (id, name, size) => ipcRenderer.invoke('coast:image', id, name, size),
     retry: id => ipcRenderer.invoke('coast:retry', id),
     onChange: cb => {

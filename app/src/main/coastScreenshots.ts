@@ -8,6 +8,7 @@ import { isId } from './ipcArgs'
 import type { Store } from './store'
 import type { Queue } from './notes/queue'
 import type { NotesModel } from './notes/model'
+import { matchSummaryImages } from './summaryImages'
 import { coastClient, thumbnail } from './coastClient'
 import { chooseScreens, differentText, distinctResourceViews, pixelChange, type Candidate, type Screen } from './coastSelection'
 
@@ -213,6 +214,14 @@ export function createCoastScreenshots(o: {
       flush(id)
     },
     schedule, view,
+    summaryImages(id: string) {
+      if (!eligible(id)) return []
+      const saved = new Set(files(id))
+      if (!saved.size) return []
+      const summary = o.store.notes(id).enhanced
+      if (!summary) return []
+      return matchSummaryImages(summary, o.store.screenTexts(id).filter(row => saved.has(row.file) && row.text.trim()))
+    },
     restore() {
       const ids = new Set<string>()
       if (o.cli && existsSync(jobs)) for (const f of readdirSync(jobs)) if (f.endsWith('.json')) ids.add(f.slice(0, -5))
