@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast kon geen beelden voor deze opname ophalen.",
+  "The local model couldn't finish selecting screenshots.": "Het lokale model kon de selectie van schermafbeeldingen niet afronden.",
+  "Screenshots are saved. Text recognition is incomplete.": "De schermafbeeldingen zijn opgeslagen. De tekstherkenning is nog niet voltooid.",
   "No meeting content to summarize yet.": "Er is nog geen vergaderinhoud om samen te vatten.",
   "Waiting for a local model": "Wachten op een lokaal model",
   "Written on this device": "Geschreven op dit apparaat",

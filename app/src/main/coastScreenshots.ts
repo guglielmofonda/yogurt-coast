@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { copyFile, mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import type { CoastView } from '../shared/types'
+import type { CoastIssue, CoastView } from '../shared/types'
 import { isId } from './ipcArgs'
 import type { Store } from './store'
 import type { Queue } from './notes/queue'
@@ -25,7 +25,7 @@ export function createCoastScreenshots(o: {
   const dir = (id: string) => join(o.root, 'meetings', id, 'coast')
   const files = (id: string) => existsSync(dir(id))
     ? readdirSync(dir(id), { withFileTypes: true }).filter(f => f.isFile() && fileName.test(f.name)).map(f => f.name).sort() : []
-  const running = new Set<string>(), failed = new Set<string>()
+  const running = new Set<string>(), failed = new Map<string, CoastIssue>()
   const unsaved = new Map<string, Span[]>()
   let live: { id: string; since: number | null; spans: Span[] } | undefined
   const eligible = (id: string) => {
@@ -44,11 +44,16 @@ export function createCoastScreenshots(o: {
     writeFileSync(jobFile(id) + '.tmp', JSON.stringify(pending), { mode: 0o600 })
     renameSync(jobFile(id) + '.tmp', jobFile(id))
   }
+  function failedAt(id: string, stage: CoastIssue) {
+    failed.set(id, stage)
+    // CLI errors may contain screen text, paths or window titles. Log only the stage and meeting ID.
+    console.warn('COAST', `screenshot import stopped meeting=${id} stage=${stage}`)
+  }
   function flush(id: string) {
     const ranges = unsaved.get(id)
     if (!ranges) return true
     try { save(id, [...spans(id), ...ranges]); unsaved.delete(id); return true }
-    catch { failed.add(id); o.changed(id); return false }
+    catch { failedAt(id, 'save'); o.changed(id); return false }
   }
   function pause(id: string, paused: boolean, at = Date.now()) {
     if (!live || live.id !== id) return
@@ -58,14 +63,16 @@ export function createCoastScreenshots(o: {
     } else if (!paused && live.since === null) live.since = at
   }
 
-  async function processWindow(id: string, from: number, to: number, signal: AbortSignal, last?: Screen): Promise<Screen | undefined> {
+  async function processWindow(id: string, from: number, to: number, signal: AbortSignal, stage: (step: CoastIssue) => void, last?: Screen): Promise<Screen | undefined> {
     const m = eligible(id)
     if (!m || !o.cli || from < m.startedAt || to > m.endedAt!) throw Error('Outside the saved meeting')
     const temp = await mkdtemp(join(tmpdir(), 'yogurt-coast-'))
     try {
       const client = coastClient(o.cli, temp, signal)
       // Coast reports whole seconds. Drop the boundary seconds that might include time outside the recording.
+      stage('frames')
       const rows = await client.frames(Math.ceil(from / 1000) * 1000, Math.floor(to / 1000) * 1000)
+      stage('image')
       const existing = files(id)
       const prior = existing.filter(f => Number(f.split('-')[0]) < from).at(-1)
       let previous = last && prior === fileOf(last) ? last : undefined
@@ -95,9 +102,11 @@ export function createCoastScreenshots(o: {
       signal.throwIfAborted()
       const note = o.store.notes(id)
       const context = { title: m.title, notes: note.mine, summary: note.enhanced }
+      stage('selection')
       const picks = candidates.length ? await chooseScreens(await o.model.llm(signal), context, candidates, !!prior) : []
       const selected = distinctResourceViews(picks, note.mine, previous)
       console.info('COAST', `selection meeting=${id} sampled=${rows.length} candidates=${candidates.length} selected=${selected.length}`)
+      stage('save')
       for (const f of selected) {
         signal.throwIfAborted()
         if (!eligible(id)) return
@@ -140,28 +149,35 @@ export function createCoastScreenshots(o: {
     if (running.has(id) || !eligible(id) || !flush(id)) return
     if (!(o.cli && existsSync(jobFile(id))) && !missing(id).length) return
     failed.delete(id); running.add(id); o.changed(id)
+    let step: CoastIssue = 'save'
+    const stage = (next: CoastIssue) => { step = next }
     void o.queue.enqueue(async signal => {
       let last: Screen | undefined
       while (!signal.aborted && eligible(id)) {
+        stage('save')
         const pending = spans(id)
         if (!o.cli || !pending.length) break
         const [from, end] = pending[0]
         const to = Math.min(end, Math.floor(from / 1000) * 1000 + windowMs)
         mkdirSync(dir(id), { recursive: true, mode: 0o700 })
-        if (Math.ceil(from / 1000) < Math.floor(to / 1000)) last = await processWindow(id, from, to, signal, last)
+        if (Math.ceil(from / 1000) < Math.floor(to / 1000)) last = await processWindow(id, from, to, signal, stage, last)
         if (signal.aborted || !eligible(id)) return
+        stage('save')
         const rest = spans(id).slice(1)
         save(id, to < end ? [[to, end], ...rest] : rest)
         o.changed(id)
       }
+      stage('ocr')
       if (!signal.aborted && eligible(id)) await recognizeSaved(id, signal)
-    }, 'screenshots', id).catch(() => { failed.add(id) }).finally(() => { running.delete(id); o.changed(id) })
+    }, 'screenshots', id).catch(() => { failedAt(id, step) }).finally(() => { running.delete(id); o.changed(id) })
   }
   function view(id: string): CoastView | null {
     if (!eligible(id)) return null
     const pending = existsSync(jobFile(id))
     if (!pending && !failed.has(id) && !existsSync(dir(id))) return null
-    return { files: files(id), status: failed.has(id) ? 'error' : running.has(id) ? 'working' : pending ? 'retry' : 'done' }
+    const issue = failed.get(id)
+    if (issue) return { files: files(id), status: 'error', issue }
+    return { files: files(id), status: running.has(id) ? 'working' : pending ? 'retry' : 'done' }
   }
   return {
     start(id: string, at: number) { if (o.cli) live = { id, since: at, spans: [] } },

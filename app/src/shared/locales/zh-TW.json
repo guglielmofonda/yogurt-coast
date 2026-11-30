@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast 無法取得這段錄製的畫面。",
+  "The local model couldn't finish selecting screenshots.": "本機模型未能完成螢幕截圖選取。",
+  "Screenshots are saved. Text recognition is incomplete.": "螢幕截圖已儲存。文字辨識尚未完成。",
   "No meeting content to summarize yet.": "尚無可供摘要的會議內容。",
   "Waiting for a local model": "正在等候本機模型",
   "Written on this device": "在此裝置上撰寫",

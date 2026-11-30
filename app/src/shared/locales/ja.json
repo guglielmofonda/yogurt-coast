@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast からこの録画のフレームを取得できませんでした。",
+  "The local model couldn't finish selecting screenshots.": "ローカルモデルによるスクリーンショットの選択が完了しませんでした。",
+  "Screenshots are saved. Text recognition is incomplete.": "スクリーンショットは保存されています。文字認識は完了していません。",
   "No meeting content to summarize yet.": "要約できる会議の内容はまだありません。",
   "Waiting for a local model": "ローカルモデルを待機中",
   "Written on this device": "このデバイスで作成",

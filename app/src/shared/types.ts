@@ -38,7 +38,8 @@ export type PersonSummary =
   | { status: 'ready'; text: string; model: string; updatedAt: number; sources: { id: string; title: string; at: number }[] }
 
 export type PrepMeeting = { id: string; title: string; startedAt: number; preview: string; people: string[]; match: 'attendee' | 'calendar' | 'title' }
-export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error' | 'done' }
+export type CoastIssue = 'frames' | 'image' | 'selection' | 'save' | 'ocr'
+export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error' | 'done'; issue?: CoastIssue }
 
 export type YogurtApi = {
   coast: {

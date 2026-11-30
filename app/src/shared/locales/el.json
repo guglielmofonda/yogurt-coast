@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Το Coast δεν μπόρεσε να δώσει καρέ για αυτή την εγγραφή.",
+  "The local model couldn't finish selecting screenshots.": "Το τοπικό μοντέλο δεν ολοκλήρωσε την επιλογή στιγμιότυπων οθόνης.",
+  "Screenshots are saved. Text recognition is incomplete.": "Τα στιγμιότυπα αποθηκεύτηκαν. Η αναγνώριση κειμένου δεν ολοκληρώθηκε.",
   "No meeting content to summarize yet.": "Δεν υπάρχει ακόμη περιεχόμενο συναντήσεων για σύνοψη.",
   "Waiting for a local model": "Αναμονή για τοπικό μοντέλο",
   "Written on this device": "Γράφτηκε σε αυτή τη συσκευή",

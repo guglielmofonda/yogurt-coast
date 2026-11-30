@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast tidak dapat menyediakan bingkai bagi rakaman ini.",
+  "The local model couldn't finish selecting screenshots.": "Model setempat tidak dapat menyelesaikan pemilihan tangkapan skrin.",
+  "Screenshots are saved. Text recognition is incomplete.": "Tangkapan skrin telah disimpan. Pengecaman teks belum selesai.",
   "No meeting content to summarize yet.": "Belum ada kandungan mesyuarat untuk diringkaskan.",
   "Waiting for a local model": "Menunggu model setempat",
   "Written on this device": "Ditulis pada peranti ini",

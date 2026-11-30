@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast kunde inte hämta bildrutor för den här inspelningen.",
+  "The local model couldn't finish selecting screenshots.": "Den lokala modellen kunde inte slutföra valet av skärmbilder.",
+  "Screenshots are saved. Text recognition is incomplete.": "Skärmbilderna har sparats. Textigenkänningen är inte klar.",
   "No meeting content to summarize yet.": "Det finns ännu inget mötesinnehåll att sammanfatta.",
   "Waiting for a local model": "Väntar på en lokal modell",
   "Written on this device": "Skrivet på den här enheten",

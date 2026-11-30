@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "לא ניתן היה לקבל מ־Coast פריימים להקלטה הזו.",
+  "The local model couldn't finish selecting screenshots.": "המודל המקומי לא הצליח לסיים את בחירת צילומי המסך.",
+  "Screenshots are saved. Text recognition is incomplete.": "צילומי המסך נשמרו. זיהוי הטקסט טרם הושלם.",
   "No meeting content to summarize yet.": "עדיין אין תוכן מפגישות שאפשר לסכם.",
   "Waiting for a local model": "בהמתנה למודל מקומי",
   "Written on this device": "נכתב במכשיר הזה",

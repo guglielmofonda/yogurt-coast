@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast couldn't provide frames for this recording.",
+  "The local model couldn't finish selecting screenshots.": "The local model couldn't finish selecting screenshots.",
+  "Screenshots are saved. Text recognition is incomplete.": "Screenshots are saved. Text recognition is incomplete.",
   "No meeting content to summarize yet.": "No meeting content to summarize yet.",
   "Waiting for a local model": "Waiting for a local model",
   "Written on this device": "Written on this device",

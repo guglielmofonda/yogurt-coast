@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast не удалось получить кадры этой записи.",
+  "The local model couldn't finish selecting screenshots.": "Локальной модели не удалось завершить выбор снимков экрана.",
+  "Screenshots are saved. Text recognition is incomplete.": "Снимки экрана сохранены. Распознавание текста не завершено.",
   "No meeting content to summarize yet.": "Пока нет материалов встреч для сводки.",
   "Waiting for a local model": "Ожидание локальной модели",
   "Written on this device": "Создано на этом устройстве",

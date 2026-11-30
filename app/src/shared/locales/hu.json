@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "A Coast nem tudta betölteni a felvétel képkockáit.",
+  "The local model couldn't finish selecting screenshots.": "A helyi modell nem tudta befejezni a képernyőképek kiválasztását.",
+  "Screenshots are saved. Text recognition is incomplete.": "A képernyőképek mentve. A szövegfelismerés nem fejeződött be.",
   "No meeting content to summarize yet.": "Még nincs összefoglalható megbeszéléstartalom.",
   "Waiting for a local model": "Várakozás egy helyi modellre",
   "Written on this device": "Ezen az eszközön készült",

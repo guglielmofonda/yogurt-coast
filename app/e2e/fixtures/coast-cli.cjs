@@ -13,7 +13,8 @@ if (args.includes('cover')) {
   const frames = [{ frame_id: id, timestamp: from, application: 'Slides', title: 'Launch dates', ocr_text: 'Product launch dates February March' }]
   console.log(JSON.stringify({ frames, selected_count: 1, total_count: 1 }))
 } else if (args.includes('image')) {
-  const out = path.join(process.env.TMPDIR, 'fixture.png')
+  const exportDir = path.join(root, 'image-export-dir')
+  const out = path.join(fs.existsSync(exportDir) ? fs.readFileSync(exportDir, 'utf8') : process.env.TMPDIR, 'fixture.png')
   fs.copyFileSync(path.join(__dirname, 'coast-slide.png'), out)
   console.log(out)
 } else process.exit(1)

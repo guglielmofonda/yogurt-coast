@@ -5,6 +5,16 @@ import { InlineError } from './InlineError'
 import { Modal, ModalClose } from './Modal'
 import './CoastScreenshots.css'
 
+function issueMessage(issue: CoastView['issue']) {
+  switch (issue) {
+    case 'frames': return t("Coast couldn't provide frames for this recording.")
+    case 'image': return t('This screenshot could not be read.')
+    case 'selection': return t("The local model couldn't finish selecting screenshots.")
+    case 'ocr': return t('Screenshots are saved. Text recognition is incomplete.')
+    default: return t('Screenshot selection is incomplete.')
+  }
+}
+
 export function CoastScreenshots({ id, active, target }: { id: string; active: boolean; target?: { screenCapturedAt?: number; seq: number } }) {
   const [view, setView] = useState<CoastView | null>()
   const [readFailed, setReadFailed] = useState(false)
@@ -49,7 +59,7 @@ export function CoastScreenshots({ id, active, target }: { id: string; active: b
     {!readFailed && view === null && <p>{t('No screenshots were saved for this meeting.')}</p>}
     {view?.status === 'working' && <p role="status">{t('Selecting screenshots on this Mac…')}</p>}
     {(view?.status === 'error' || view?.status === 'retry') && <div role="status">
-      <p>{t('Screenshot selection is incomplete.')}</p>
+      <p>{issueMessage(view.issue)}</p>
       <button className="workspace-button" onClick={() => void window.yogurt.coast.retry(id)}>{t('Try again')}</button>
     </div>}
     {view?.status === 'done' && !count && <p>{t('No screenshots selected for this call.')}</p>}

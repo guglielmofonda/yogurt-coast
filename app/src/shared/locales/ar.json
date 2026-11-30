@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "تعذّر على Coast توفير إطارات لهذا التسجيل.",
+  "The local model couldn't finish selecting screenshots.": "تعذّر على النموذج المحلي إكمال اختيار لقطات الشاشة.",
+  "Screenshots are saved. Text recognition is incomplete.": "حُفظت لقطات الشاشة. لم يكتمل التعرّف على النص.",
   "No meeting content to summarize yet.": "لا يوجد محتوى اجتماعات لتلخيصه بعد.",
   "Waiting for a local model": "بانتظار نموذج محلي",
   "Written on this device": "كُتب على هذا الجهاز",

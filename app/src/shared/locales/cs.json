@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast nemohl poskytnout snímky pro tuto nahrávku.",
+  "The local model couldn't finish selecting screenshots.": "Místní model nedokončil výběr snímků obrazovky.",
+  "Screenshots are saved. Text recognition is incomplete.": "Snímky obrazovky jsou uložené. Rozpoznávání textu není dokončeno.",
   "No meeting content to summarize yet.": "Zatím není co shrnout ze schůzek.",
   "Waiting for a local model": "Čeká se na místní model",
   "Written on this device": "Vytvořeno na tomto zařízení",

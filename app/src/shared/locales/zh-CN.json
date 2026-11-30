@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast 未能获取这段录制的画面。",
+  "The local model couldn't finish selecting screenshots.": "本地模型未能完成截图选择。",
+  "Screenshots are saved. Text recognition is incomplete.": "截图已保存。文字识别尚未完成。",
   "No meeting content to summarize yet.": "还没有可供总结的会议内容。",
   "Waiting for a local model": "正在等待本地模型",
   "Written on this device": "在此设备上撰写",

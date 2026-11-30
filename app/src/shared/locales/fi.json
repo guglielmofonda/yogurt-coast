@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast ei voinut hakea tämän tallenteen kuvia.",
+  "The local model couldn't finish selecting screenshots.": "Paikallinen malli ei saanut kuvakaappausten valintaa valmiiksi.",
+  "Screenshots are saved. Text recognition is incomplete.": "Kuvakaappaukset on tallennettu. Tekstintunnistus on kesken.",
   "No meeting content to summarize yet.": "Kokouksista ei ole vielä sisältöä tiivistettäväksi.",
   "Waiting for a local model": "Odotetaan paikallista mallia",
   "Written on this device": "Kirjoitettu tällä laitteella",

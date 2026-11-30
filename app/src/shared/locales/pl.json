@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast nie mógł pobrać klatek tego nagrania.",
+  "The local model couldn't finish selecting screenshots.": "Model lokalny nie ukończył wybierania zrzutów ekranu.",
+  "Screenshots are saved. Text recognition is incomplete.": "Zrzuty ekranu są zapisane. Rozpoznawanie tekstu nie zostało ukończone.",
   "No meeting content to summarize yet.": "Nie ma jeszcze treści spotkań do podsumowania.",
   "Waiting for a local model": "Oczekiwanie na model lokalny",
   "Written on this device": "Napisano na tym urządzeniu",

@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast bu kaydın karelerini sağlayamadı.",
+  "The local model couldn't finish selecting screenshots.": "Yerel model ekran görüntülerinin seçimini tamamlayamadı.",
+  "Screenshots are saved. Text recognition is incomplete.": "Ekran görüntüleri kaydedildi. Metin tanıma tamamlanmadı.",
   "No meeting content to summarize yet.": "Henüz özetlenecek toplantı içeriği yok.",
   "Waiting for a local model": "Yerel model bekleniyor",
   "Written on this device": "Bu cihazda yazıldı",

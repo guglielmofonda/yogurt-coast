@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { join, sep, extname } from 'node:path'
+import { join, sep, extname, isAbsolute } from 'node:path'
 import { realpath, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { nativeImage } from 'electron'
@@ -8,6 +8,25 @@ import { coastFrames, localSecond } from './coastSelection'
 
 const exec = promisify(execFile)
 export const coastCLI = '/Applications/Coast Local.app/Contents/Resources/bin/coast'
+
+// The running Coast app exports in its own macOS user temp directory, independently of Yogurt's TMPDIR.
+let macExportDir: Promise<string> | undefined
+function macCoastExportDir() {
+  macExportDir ??= exec('/usr/bin/getconf', ['DARWIN_USER_TEMP_DIR'], { timeout: 3_000, maxBuffer: 4096 })
+    .then(async ({ stdout }) => {
+      const temp = stdout.trim()
+      if (!isAbsolute(temp)) throw Error('Unknown macOS user temporary directory')
+      return join(await realpath(temp), 'coast-cli')
+    }).catch(error => { macExportDir = undefined; throw error })
+  return macExportDir
+}
+
+async function isCoastExport(file: string, jobDir: string) {
+  if (extname(file) !== '.png') return false
+  const inside = (dir: string) => file.startsWith(dir + sep)
+  if (inside(await realpath(jobDir)) || inside(join(await realpath(tmpdir()), 'coast-cli'))) return true
+  return process.platform === 'darwin' && inside(await macCoastExportDir())
+}
 
 export function coastClient(cli: string, temp: string, signal: AbortSignal) {
   const run = async (args: string[]) => (await exec(cli, args, { signal, timeout: 45_000, maxBuffer: 8 * 1024 * 1024,
@@ -22,9 +41,7 @@ export function coastClient(cli: string, temp: string, signal: AbortSignal) {
     async image(id: number) {
       const out = (await run(['query', 'image', '--id', String(id)])).trim()
       const file = await realpath(out)
-      const privateDir = await realpath(temp)
-      const sharedDir = join(await realpath(tmpdir()), 'coast-cli')
-      if (!(file.startsWith(privateDir + sep) || file.startsWith(sharedDir + sep)) || extname(file) !== '.png') throw Error('Unexpected Coast image path')
+      if (!await isCoastExport(file, temp)) throw Error('Unexpected Coast image path')
       const info = await stat(file)
       if (!info.isFile() || !info.size || info.size > 80 * 1024 * 1024) throw Error('Unreadable Coast image')
       return file

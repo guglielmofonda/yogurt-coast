@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast không thể cung cấp khung hình cho bản ghi này.",
+  "The local model couldn't finish selecting screenshots.": "Mô hình cục bộ không thể hoàn tất việc chọn ảnh chụp màn hình.",
+  "Screenshots are saved. Text recognition is incomplete.": "Đã lưu ảnh chụp màn hình. Quá trình nhận dạng văn bản chưa hoàn tất.",
   "No meeting content to summarize yet.": "Chưa có nội dung cuộc họp để tóm tắt.",
   "Waiting for a local model": "Đang chờ mô hình cục bộ",
   "Written on this device": "Được viết trên thiết bị này",

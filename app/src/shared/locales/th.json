@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast ไม่สามารถดึงเฟรมของการบันทึกนี้ได้",
+  "The local model couldn't finish selecting screenshots.": "โมเดลในเครื่องเลือกภาพหน้าจอไม่สำเร็จ",
+  "Screenshots are saved. Text recognition is incomplete.": "บันทึกภาพหน้าจอแล้ว การรู้จำข้อความยังไม่เสร็จสมบูรณ์",
   "No meeting content to summarize yet.": "ยังไม่มีเนื้อหาการประชุมให้สรุป",
   "Waiting for a local model": "กำลังรอโมเดลในเครื่อง",
   "Written on this device": "เขียนบนอุปกรณ์นี้",

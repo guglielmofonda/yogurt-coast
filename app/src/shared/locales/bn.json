@@ -1,4 +1,7 @@
 {
+  "Coast couldn't provide frames for this recording.": "Coast এই রেকর্ডিংয়ের ফ্রেম দিতে পারেনি।",
+  "The local model couldn't finish selecting screenshots.": "স্থানীয় মডেল স্ক্রিনশট নির্বাচন শেষ করতে পারেনি।",
+  "Screenshots are saved. Text recognition is incomplete.": "স্ক্রিনশট সংরক্ষিত হয়েছে। লেখা শনাক্তকরণ অসম্পূর্ণ।",
   "No meeting content to summarize yet.": "সারসংক্ষেপ করার মতো মিটিংয়ের তথ্য এখনও নেই।",
   "Waiting for a local model": "স্থানীয় মডেলের অপেক্ষায়",
   "Written on this device": "এই ডিভাইসে লেখা",
