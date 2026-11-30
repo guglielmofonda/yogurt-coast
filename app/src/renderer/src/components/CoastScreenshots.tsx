@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CoastView } from '../../../shared/types'
+import type { CoastPreviewSize, CoastView } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { InlineError } from './InlineError'
 import { Modal, ModalClose } from './Modal'
@@ -53,17 +53,31 @@ function ScreenshotTile({ id, file, onOpen }: { id: string; file: string; onOpen
   </li>
 }
 
-export function ScreenshotViewer({ id, file, onClose }: { id: string; file: string; onClose(): void }) {
+function useScreenshotImage(id: string, file: string, size?: CoastPreviewSize) {
   const [url, setUrl] = useState<string | null>()
-  const label = t('Screenshot') + ' · ' + screenshotTime(file)
   useEffect(() => {
     let current = true
-    void window.yogurt.coast.image(id, file).then(
+    void window.yogurt.coast.image(id, file, size).then(
       image => { if (current) setUrl(image) },
       () => { if (current) setUrl(null) },
     )
     return () => { current = false }
-  }, [id, file])
+  }, [id, file, size])
+  return url
+}
+
+export function ScreenshotPreview({ id, file }: { id: string; file: string }) {
+  const url = useScreenshotImage(id, file, 'preview')
+  return <>
+    {url ? <img src={url} alt={t('Screenshot')} /> :
+      <p role="status">{url === null ? t('This screenshot could not be read.') : t('Loading…')}</p>}
+    <time dateTime={new Date(capturedAt(file)).toISOString()}>{screenshotTime(file)}</time>
+  </>
+}
+
+export function ScreenshotViewer({ id, file, onClose }: { id: string; file: string; onClose(): void }) {
+  const url = useScreenshotImage(id, file)
+  const label = t('Screenshot') + ' · ' + screenshotTime(file)
   return <Modal title={label} onCancel={onClose} testId="coast-full-image">
     <div className="coast-viewer">
       {url ? <img className="coast-full-image" src={url} alt={label} /> :

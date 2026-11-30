@@ -13,7 +13,7 @@ Coast controls when it captures your screen. The recording window controls which
 
 ## Find what was on screen
 
-Apple Vision extracts text from each attached image. In **Summary**, an **Image** link beside a point opens the matching screenshot over the text. Press **Esc** to return to the same point. These links use the screenshot text already on your device and also appear in existing summaries. Press **⌘K** and enter a phrase from a slide or demo. A result labeled **Screenshot** shows the matching text and opens that image in **Screenshots**. In **Ask**, choose **Open screenshot** on a screenshot citation to see its source.
+Apple Vision extracts text from each attached image. In **Summary**, hover over an **Image** link or focus it with **Tab** to preview the matching screenshot beside the text. Move away or press **Esc** to dismiss the preview. Click the link or press **Enter** to open the full-size image. These links use the screenshot text already on your device and also appear in existing summaries. Press **⌘K** and enter a phrase from a slide or demo. A result labeled **Screenshot** shows the matching text and opens that image in **Screenshots**. In **Ask**, choose **Open screenshot** on a screenshot citation to see its source.
 
 ![Searching for Tidal Atlas finds the Fieldwork cover review. Its Screenshot result quotes the cover title.](assets/coast-search.webp)
 

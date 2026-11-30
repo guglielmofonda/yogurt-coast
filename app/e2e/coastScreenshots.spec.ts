@@ -173,7 +173,7 @@ test('browses a scrollable grid, opens any original, and jumps to a screenshot s
   } finally { await app.close() }
 })
 
-test('opens a referenced image over an existing editable summary and updates links after edits', async ({}, info) => {
+test('previews summary screenshots on hover or focus, opens originals and follows edits', async ({}, info) => {
   const profile = mkdtempSync(join(process.env.YOGURT_TEST_ROOT ?? tmpdir(), 'coast-summary-'))
   const app = await _electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
     ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile,
@@ -182,20 +182,24 @@ test('opens a referenced image over an existing editable summary and updates lin
     const page = await app.firstWindow()
     await expect(page.getByTestId('home')).toBeVisible()
     const id = randomUUID(), start = Date.now() - 3_600_000
-    const file = `${start + 10_000}-1.png`, missingFile = `${start + 20_000}-2.png`
+    const file = `${start + 10_000}-1.png`, other = `${start + 15_000}-2.png`, missingFile = `${start + 20_000}-3.png`
     const folder = join(profile, 'meetings', id, 'coast')
     mkdirSync(folder, { recursive: true })
     const png = readFileSync(join(import.meta.dirname, 'fixtures/coast-slide.png'))
     writeFileSync(join(folder, file), png)
+    const second = await app.evaluate(({ nativeImage }) =>
+      nativeImage.createFromBitmap(Buffer.alloc(40 * 30 * 4, 255), { width: 40, height: 30 }).toPNG().toString('base64'))
+    writeFileSync(join(folder, other), second, 'base64')
     const paragraph = 'Enrollment goal **2,500**, current pace **1,740**.'
     const summary = ['Workshop discussion', ...Array.from({ length: 22 }, (_, i) => '- Workshop topic ' + (i + 1)),
-      '- ' + paragraph, '- Contact the venue manager.'].join('\n')
+      '- ' + paragraph, '- Violet storyboard review.', '- Contact the venue manager.'].join('\n')
     const db = new DatabaseSync(join(profile, 'yogurt.db'))
     try {
       db.prepare("INSERT INTO meetings(id,title,state,started_at,ended_at) VALUES(?,?,'done',?,?)").run(id, 'Workshop', start, start + 60_000)
       db.prepare('INSERT INTO notes(meeting_id,enhanced) VALUES(?,?)').run(id, summary)
       const add = db.prepare('INSERT INTO coast_screen_text(meeting_id,file,captured_at,text) VALUES(?,?,?,?)')
       add.run(id, file, start + 10_000, 'Enrollment goal 2500. Current pace 1740.')
+      add.run(id, other, start + 15_000, 'Violet storyboard review.')
       add.run(id, missingFile, start + 20_000, 'Contact the venue manager.')
     } finally { db.close() }
 
@@ -203,15 +207,46 @@ test('opens a referenced image over an existing editable summary and updates lin
     const summaryTab = page.getByRole('tab', { name: 'Summary' })
     await summaryTab.click()
     const editor = page.getByTestId('note-enhanced-editor')
-    const link = editor.getByRole('button', { name: /^Image · Open screenshot/ })
-    await expect(link).toHaveCount(1)
-    await expect(editor.locator('p').filter({ hasText: 'Enrollment goal' }).getByRole('button')).toHaveText('Image')
+    const links = editor.getByRole('button', { name: /^Image · Open screenshot/ })
+    const link = editor.locator('p').filter({ hasText: /enrollment goal/i }).getByRole('button')
+    const otherLink = editor.locator('p').filter({ hasText: 'Violet storyboard' }).getByRole('button')
+    await expect(links).toHaveCount(2)
+    await expect(link).toHaveText('Image')
+    const preview = page.getByTestId('summary-image-preview')
+    const photo = preview.getByRole('img')
+    const dialog = page.getByTestId('coast-full-image')
     await link.scrollIntoViewIfNeeded()
-    await page.screenshot({ path: info.outputPath('summary-image-link.png') })
     const scrollTop = () => editor.evaluate(el => el.closest('.note-notes-pane')!.scrollTop)
     const before = await scrollTop()
+    await expect(preview).toHaveCount(0)
+    await link.hover()
+    await expect(photo).toHaveAttribute('src', /^data:image\/jpeg;base64,/)
+    await expect(preview.locator('time')).toHaveAttribute('datetime', new Date(start + 10_000).toISOString())
+    await expect(preview).toBeInViewport({ ratio: 1 })
+    await expect(dialog).toHaveCount(0)
+    await expect(link).not.toBeFocused()
+    const pixelWidth = () => photo.evaluate(img => (img as HTMLImageElement).naturalWidth)
+    await expect.poll(pixelWidth).toBe(980)
+    await page.screenshot({ path: info.outputPath('summary-image-hover.png') })
+    await photo.hover()
+    await expect(photo).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(preview).toBeHidden()
+
+    await link.hover()
+    await expect(photo).toBeVisible()
+    await otherLink.hover()
+    await expect(preview.locator('time')).toHaveAttribute('datetime', new Date(start + 15_000).toISOString())
+    await expect.poll(pixelWidth).toBe(40)
+    await page.mouse.move(10, 10)
+    await expect(preview).toBeHidden()
+    await page.keyboard.press('Tab')
+    await link.focus()
+    await expect(photo).toBeVisible()
+    await link.press('Escape')
+    await expect(preview).toBeHidden()
+    await expect(link).toBeFocused()
     await link.press('Enter')
-    const dialog = page.getByTestId('coast-full-image')
     await expect(dialog.getByRole('img')).toHaveAttribute('src', 'data:image/png;base64,' + png.toString('base64'))
     await page.keyboard.press('Escape')
     await expect(link).toBeFocused()
@@ -224,7 +259,10 @@ test('opens a referenced image over an existing editable summary and updates lin
     await expect.poll(() => page.evaluate(async id => (await window.yogurt.notes.get(id)).enhanced, id)).toBe('Book the courtyard for the team.')
     await editor.fill('The enrollment goal is 2500 with a current pace of 1740.')
     await expect(link).toBeVisible()
+    await link.hover()
+    await expect(photo).toBeVisible()
     await link.click()
+    await expect(preview).toBeHidden()
     await expect(dialog.getByRole('img')).toBeVisible()
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(link).toBeFocused()

@@ -39,6 +39,7 @@ export type PersonSummary =
 
 export type PrepMeeting = { id: string; title: string; startedAt: number; preview: string; people: string[]; match: 'attendee' | 'calendar' | 'title' }
 export type CoastIssue = 'frames' | 'image' | 'selection' | 'save' | 'ocr'
+export type CoastPreviewSize = 'thumbnail' | 'preview'
 export type SummaryImageRef = { paragraph: string; file: string }
 export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error' | 'done'; issue?: CoastIssue }
 
@@ -46,7 +47,7 @@ export type YogurtApi = {
   coast: {
     get(id: string): Promise<CoastView | null>
     summaryImages(id: string): Promise<SummaryImageRef[]>
-    image(id: string, file: string, size?: 'thumbnail'): Promise<string | null>
+    image(id: string, file: string, size?: CoastPreviewSize): Promise<string | null>
     retry(id: string): Promise<void>
     onChange(cb: (id: string) => void): () => void
   }

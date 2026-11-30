@@ -3,7 +3,7 @@ import { copyFile, mkdtemp, open, readFile, realpath, rm, stat } from 'node:fs/p
 import { nativeImage } from 'electron'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import type { CoastIssue, CoastView } from '../shared/types'
+import type { CoastIssue, CoastPreviewSize, CoastView } from '../shared/types'
 import { isId } from './ipcArgs'
 import type { Store } from './store'
 import type { Queue } from './notes/queue'
@@ -18,9 +18,9 @@ const windowMs = 80_000
 const fileOf = (f: { at: number; id: number }) => `${f.at}-${f.id}.png`
 
 const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex')
-const previewSize = 512
+const previewSizes = { thumbnail: 512, preview: 1024 } satisfies Record<CoastPreviewSize, number>
 
-async function readPreview(path: string): Promise<Buffer | null> {
+async function readPreview(path: string, longestSide: number): Promise<Buffer | null> {
   const header = Buffer.alloc(24)
   const handle = await open(path, 'r')
   try {
@@ -30,7 +30,7 @@ async function readPreview(path: string): Promise<Buffer | null> {
 
   const width = header.readUInt32BE(16), height = header.readUInt32BE(20)
   if (!width || !height) return null
-  const ratio = Math.min(1, previewSize / Math.max(width, height))
+  const ratio = Math.min(1, longestSide / Math.max(width, height))
   const size = { width: Math.max(1, Math.round(width * ratio)), height: Math.max(1, Math.round(height * ratio)) }
   const image = process.platform === 'linux'
     ? nativeImage.createFromBuffer(await readFile(path))
@@ -234,12 +234,12 @@ export function createCoastScreenshots(o: {
       for (const id of ids) if (isId(id)) schedule(id)
     },
     forget(id: string) { unsaved.delete(id); failed.delete(id); rmSync(jobFile(id), { force: true }) },
-    async image(id: string, name: unknown, size?: 'thumbnail') {
+    async image(id: string, name: unknown, size?: CoastPreviewSize) {
       if (!eligible(id) || typeof name !== 'string' || !fileName.test(name)) return null
       try {
         const path = await imagePath(id, name)
-        if (size === 'thumbnail') {
-          const preview = await readPreview(path)
+        if (size) {
+          const preview = await readPreview(path, previewSizes[size])
           return preview && eligible(id) ? 'data:image/jpeg;base64,' + preview.toString('base64') : null
         }
         const png = await readFile(path)

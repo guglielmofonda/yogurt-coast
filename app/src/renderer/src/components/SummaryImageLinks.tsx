@@ -1,33 +1,41 @@
 import { useEffect, useState } from 'react'
 import type { Editor } from '@tiptap/core'
+import { ReactRenderer } from '@tiptap/react'
+import { Tooltip } from '@base-ui/react/tooltip'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { t } from '../../../shared/i18n'
 import type { SummaryImageRef } from '../../../shared/types'
 import { useLanguage } from '../i18n'
-import { ScreenshotViewer, screenshotTime } from './CoastScreenshots'
+import { ScreenshotPreview, ScreenshotViewer, screenshotTime } from './CoastScreenshots'
 
 const key = new PluginKey<DecorationSet>('summaryImageLinks')
 
-function imageButton(file: string, open: (file: string) => void) {
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'summary-image-link'
-  button.contentEditable = 'false'
-  button.textContent = t('Image')
-  button.title = t('Open screenshot') + ' · ' + screenshotTime(file)
-  button.setAttribute('aria-label', t('Image') + ' · ' + button.title)
-  button.setAttribute('aria-haspopup', 'dialog')
-  button.addEventListener('click', () => {
-    button.focus({ preventScroll: true })
-    open(file)
+function ImageLink({ file, handle, onOpen }: { file: string; handle: Tooltip.Handle<string>; onOpen(file: string): void }) {
+  return <Tooltip.Trigger type="button" handle={handle} payload={file} delay={180} closeDelay={100}
+    className="summary-image-link" aria-haspopup="dialog"
+    aria-label={t('Image') + ' · ' + t('Open screenshot') + ' · ' + screenshotTime(file)}
+    onClick={event => {
+      event.currentTarget.focus({ preventScroll: true })
+      onOpen(file)
+    }}>{t('Image')}</Tooltip.Trigger>
+}
+
+function imageWidget(pos: number, editor: Editor, file: string, handle: Tooltip.Handle<string>, onOpen: (file: string) => void) {
+  let renderer: ReactRenderer | undefined
+  return Decoration.widget(pos, () => {
+    renderer = new ReactRenderer(ImageLink, { editor, as: 'span', props: { file, handle, onOpen } })
+    return renderer.element
+  }, {
+    key: file, side: 1, marks: [], ignoreSelection: true, stopEvent: () => true,
+    destroy: () => renderer?.destroy(),
   })
-  return button
 }
 
 export function SummaryImageLinks({ editor, meetingId }: { editor: Editor; meetingId: string }) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const language = useLanguage()
+  const [handle] = useState(() => Tooltip.createHandle<string>())
   useEffect(() => {
     if (editor.isDestroyed) return
     let references = new Map<string, string>()
@@ -46,9 +54,7 @@ export function SummaryImageLinks({ editor, meetingId }: { editor: Editor; meeti
             const file = node.type.name === 'paragraph' && references.get(node.textContent)
             if (file && !used.has(file)) {
               used.add(file)
-              widgets.push(Decoration.widget(pos + node.nodeSize - 1, () => imageButton(file, setExpanded), {
-                key: file, side: 1, marks: [], ignoreSelection: true, stopEvent: () => true,
-              }))
+              widgets.push(imageWidget(pos + node.nodeSize - 1, editor, file, handle, setExpanded))
             }
             return false
           })
@@ -81,6 +87,17 @@ export function SummaryImageLinks({ editor, meetingId }: { editor: Editor; meeti
       offNotes()
       if (!editor.isDestroyed) editor.unregisterPlugin(key)
     }
-  }, [editor, meetingId, language])
-  return expanded ? <ScreenshotViewer key={expanded} id={meetingId} file={expanded} onClose={() => setExpanded(null)} /> : null
+  }, [editor, meetingId, language, handle])
+  return <>
+    <Tooltip.Root handle={handle} disabled={expanded !== null}>
+      {({ payload: file }) => <Tooltip.Portal>
+        <Tooltip.Positioner side="top" sideOffset={6} collisionPadding={12} positionMethod="fixed" className="summary-image-positioner">
+          <Tooltip.Popup role="tooltip" className="summary-image-preview" data-testid="summary-image-preview">
+            {file && <ScreenshotPreview key={file} id={meetingId} file={file} />}
+          </Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>}
+    </Tooltip.Root>
+    {expanded && <ScreenshotViewer key={expanded} id={meetingId} file={expanded} onClose={() => setExpanded(null)} />}
+  </>
 }
