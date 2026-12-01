@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "Ajoutez des images de l’écran partagé aux notes de réunion.",
+  "Download Coast Local": "Télécharger Coast Local",
+  "Move the app to Applications and open it.": "Déplacez l’app dans Applications et ouvrez-la.",
+  "Allow screen recording when macOS asks.": "Autorisez l’enregistrement de l’écran lorsque macOS le demande.",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "Dans les réglages de Coast, activez Command Line Interface. Laissez Coast ouvert pendant les réunions.",
+  "Not installed": "Non installé",
+  "Installed, not connected": "Installé, non connecté",
   "Automatically record calls": "Enregistrer les appels automatiquement",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "L’enregistrement démarre lorsque Yogurt détecte un appel. La réunion est enregistrée après 7 minutes sans que personne ne parle.",
   "For recordings you start yourself, stop when you hang up.": "Les enregistrements que vous lancez vous-même s’arrêtent lorsque vous raccrochez.",

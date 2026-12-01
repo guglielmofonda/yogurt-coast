@@ -8,7 +8,10 @@ const idArg = Number(args[args.indexOf('--id') + 1])
 const namedZoom = fs.existsSync(path.join(root, 'named-zoom')) && String(idArg) === fs.readFileSync(path.join(root, 'named-zoom'), 'utf8')
 const header = { frame_id: idArg, timestamp: new Date((idArg || 1) * 1000).toISOString() }
 const name = "Casey Chen’s screen", heading = 'Juniper observatory expansion', detail = 'Revenue and hiring timeline'
-if (args.includes('cover')) {
+if (args.includes('usage') && args.includes('time')) {
+  if (!fs.existsSync(path.join(root, 'bridge-on'))) process.exit(1)
+  console.log(JSON.stringify({frame_count: 0, recorded_seconds: 0}))
+} else if (args.includes('cover')) {
   const range = args[args.indexOf('--tr') + 1]
   fs.appendFileSync(path.join(root, 'ranges'), range + '\n')
   if (!fs.existsSync(path.join(root, 'ready'))) process.exit(1)

@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "Adaugă imagini de pe ecranul partajat la notițele întâlnirii.",
+  "Download Coast Local": "Descarcă Coast Local",
+  "Move the app to Applications and open it.": "Mută aplicația în dosarul Aplicații și deschide-o.",
+  "Allow screen recording when macOS asks.": "Permite înregistrarea ecranului când macOS solicită acest lucru.",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "În setările Coast, activează Command Line Interface. Lasă Coast deschis în timpul întâlnirilor.",
+  "Not installed": "Neinstalat",
+  "Installed, not connected": "Instalat, neconectat",
   "Automatically record calls": "Înregistrează automat apelurile",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Înregistrarea începe când Yogurt detectează un apel. Întâlnirea se salvează după 7 minute în care nu vorbește nimeni.",
   "For recordings you start yourself, stop when you hang up.": "Înregistrările pe care le pornești manual se opresc când închizi apelul.",

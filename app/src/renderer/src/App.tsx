@@ -1,4 +1,5 @@
 import { AskModelSetup } from './components/AskModelLabel'
+import { CoastInstalled, useCoastAvailability } from './coastAvailability'
 import { ReadError } from './components/InlineError'
 import { LoadingContent } from './components/LoadingContent'
 import { MeetingListLoading } from './screens/Home'
@@ -192,11 +193,13 @@ export function App() {
     go(`/note/${id}`)
   }
   const openSource = (s: LibrarySource, match?: string) => {
+    if (s.screenAtMs != null && coastInstalled === false) { open(s.meetingId); return }
     open(s.meetingId, { ms: s.atMs, match, screenCapturedAt: s.screenAtMs == null ? undefined : s.startedAt + s.screenAtMs })
   }
 
   const noteId = route.startsWith('/note/') ? route.slice(6) : null
   const settings = route === '/settings' || route.startsWith('/settings/')
+  const coastInstalled = useCoastAvailability(settings)
   const trash = route === '/trash'
   const chatId = route === '/chat' ? null : route.startsWith('/chat/') ? route.slice(6) : undefined
   const folderId = route.startsWith('/folder/') ? route.slice('/folder/'.length) : null
@@ -224,8 +227,8 @@ export function App() {
   return <AskRecordingWait value={recordingWait}>
     {mac && <MacLaunch active={launching} />}
     <div data-testid="app-shell" inert={launching || undefined} className={starting ? 'app-shell flex h-full flex-col bg-bg' : `app-shell h-full text-ink ${ready ? 'bg-transparent' : 'bg-bg'}`}>
-      <AskModelSetup value={setup}>{page}</AskModelSetup>
-      {inWorkspace && searching && <Search folder={folder} folders={folders} onOpen={(id, at) => open(id, at == null ? undefined : { ms: null, screenCapturedAt: at })} onNavigate={go} onShortcuts={openShortcuts} onSettingsChange={() => setSettingsRevision((v) => v + 1)} onClose={() => setSearching(false)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => toggleSidebar()} />}
+      <CoastInstalled.Provider value={coastInstalled}><AskModelSetup value={setup}>{page}</AskModelSetup></CoastInstalled.Provider>
+      {inWorkspace && searching && <Search folder={folder} folders={folders} onOpen={(id, at) => open(id, at == null || coastInstalled === false ? undefined : { ms: null, screenCapturedAt: at })} onNavigate={go} onShortcuts={openShortcuts} onSettingsChange={() => setSettingsRevision((v) => v + 1)} onClose={() => setSearching(false)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => toggleSidebar()} />}
       {inWorkspace && shortcuts && <Shortcuts onClose={() => setShortcuts(false)} />}
       {inWorkspace && <TrashToast go={go} />}
     </div>

@@ -10,8 +10,8 @@ An automatically started recording stops and saves after seven continuous minute
 
 ## Attach screenshots after a call
 
-1. Install **Coast Local** in **Applications**, open it, allow screen recording, and enable its local CLI bridge. Keep Coast running while you use the screenshot feature. [Get Coast Local](https://coast.app/)
-2. Open Yogurt + Coast and finish the local model setup. If you installed Coast after opening Yogurt, quit and reopen Yogurt so it detects the bridge.
+1. Open **Settings → Coast Local** in Yogurt. Download Coast Local, move it to **Applications**, and open it. Allow screen recording when macOS asks. [Get Coast Local](https://coast.app/)
+2. In Coast’s settings, enable **Command Line Interface**. Keep Coast running during meetings. Return to Yogurt and choose **Check now**. **Connected** means Yogurt can reach Coast on this Mac. Finish Yogurt’s local model setup before recording.
 3. Choose **Start recording**. Take notes as usual. When recording stops, Yogurt asks Coast for frames from the recorded intervals and skips pauses. Yogurt looks for a sharing indicator in the focused call window, a browser banner identifying the shared tab, or a call toolbar explicitly naming the focused window. In Zoom, the named presenter tab beside **Meeting** also identifies a share. Yogurt checks the visible document or chart and crops the readable area around overlapping chat or video panels. A local model selects distinct slides and demo steps using their text and the meeting context.
 4. Open the finished meeting’s **Screenshots** tab. Scroll through the thumbnails in capture order. Click any screenshot to open it at full size. Press **Esc** to return to the same place in the grid.
 

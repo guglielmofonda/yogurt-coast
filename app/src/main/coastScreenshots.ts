@@ -94,10 +94,11 @@ export function createCoastScreenshots(o: {
 
   async function processWindow(id: string, from: number, to: number, signal: AbortSignal, stage: (step: CoastIssue) => void, last?: Screen): Promise<Screen | undefined> {
     const m = eligible(id)
-    if (!m || !o.cli || from < m.startedAt || to > m.endedAt!) throw Error('Outside the saved meeting')
+    const cli = o.cli
+    if (!m || !cli || from < m.startedAt || to > m.endedAt!) throw Error('Outside the saved meeting')
     const temp = await mkdtemp(join(tmpdir(), 'yogurt-coast-'))
     try {
-      const client = coastClient(o.cli, temp, signal)
+      const client = coastClient(cli, temp, signal)
       // Coast reports whole seconds. Drop the boundary seconds that might include time outside the recording.
       stage('frames')
       const rows = await client.frames(Math.ceil(from / 1000) * 1000, Math.floor(to / 1000) * 1000)
@@ -213,7 +214,8 @@ export function createCoastScreenshots(o: {
   // Review only previously attached frame IDs. A missing Coast record is retryable and keeps the old attachment.
   function review(id: string) {
     const meeting = eligible(id)
-    if (!o.cli || !meeting || running.has(id) || existsSync(jobFile(id))) return
+    const cli = o.cli
+    if (!cli || !meeting || running.has(id) || existsSync(jobFile(id))) return
     const older = pendingReview(id, rawFiles(id))
     if (!older.length) return
     running.add(id); failed.delete(id); o.changed(id)
@@ -222,7 +224,7 @@ export function createCoastScreenshots(o: {
       const temp = await mkdtemp(join(tmpdir(), 'yogurt-coast-'))
       let unavailable = false
       try {
-        const client = coastClient(o.cli!, temp, signal)
+        const client = coastClient(cli, temp, signal)
         for (const name of older) {
           if (signal.aborted || !eligible(id)) return
           const [when, frameId] = name.slice(0, -4).split('-').map(Number)

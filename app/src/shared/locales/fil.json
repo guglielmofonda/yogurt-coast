@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "Magdagdag ng mga larawan ng ibinahaging screen sa mga tala ng meeting.",
+  "Download Coast Local": "I-download ang Coast Local",
+  "Move the app to Applications and open it.": "Ilipat ang app sa Applications at buksan ito.",
+  "Allow screen recording when macOS asks.": "Payagan ang pag-record ng screen kapag humingi ng pahintulot ang macOS.",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "Sa Coast Settings, i-on ang Command Line Interface. Panatilihing bukas ang Coast habang may meeting.",
+  "Not installed": "Hindi naka-install",
+  "Installed, not connected": "Naka-install, walang koneksyon",
   "Automatically record calls": "Awtomatikong i-record ang mga tawag",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Magsisimula ang pagre-record kapag may natukoy na tawag ang Yogurt. Ise-save ang meeting kapag walang nagsalita sa magkabilang panig sa loob ng 7 minuto.",
   "For recordings you start yourself, stop when you hang up.": "Kung ikaw ang nagsimula ng recording, ihinto ito kapag ibinaba mo ang tawag.",

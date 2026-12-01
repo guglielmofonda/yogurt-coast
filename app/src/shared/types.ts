@@ -40,12 +40,15 @@ export type PersonSummary =
 
 export type PrepMeeting = { id: string; title: string; startedAt: number; preview: string; people: string[]; match: 'attendee' | 'calendar' | 'title' }
 export type CoastIssue = 'frames' | 'image' | 'selection' | 'save' | 'ocr' | 'review'
+export type CoastConnection = 'missing' | 'offline' | 'connected'
 export type CoastPreviewSize = 'thumbnail' | 'preview'
 export type SummaryImageRef = { paragraph: string; file: string }
 export type CoastView = { files: string[]; status: 'working' | 'retry' | 'error' | 'done'; issue?: CoastIssue; reviewable?: number; canUndoReview?: boolean }
 
 export type YogurtApi = {
   coast: {
+    installed(): Promise<boolean>
+    connection(): Promise<CoastConnection>
     review(id: string): Promise<void>
     undoReview(id: string): Promise<void>
     get(id: string): Promise<CoastView | null>

@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "মিটিংয়ের নোটে শেয়ার করা স্ক্রিনের ছবি যোগ করুন।",
+  "Download Coast Local": "Coast Local ডাউনলোড করুন",
+  "Move the app to Applications and open it.": "অ্যাপটি Applications ফোল্ডারে নিয়ে গিয়ে খুলুন।",
+  "Allow screen recording when macOS asks.": "macOS অনুমতি চাইলে স্ক্রিন রেকর্ড করার অনুমতি দিন।",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "Coast সেটিংসে Command Line Interface চালু করুন। মিটিং চলাকালীন Coast চালু রাখুন।",
+  "Not installed": "ইনস্টল করা নেই",
+  "Installed, not connected": "ইনস্টল করা আছে, সংযুক্ত নয়",
   "Automatically record calls": "স্বয়ংক্রিয়ভাবে কল রেকর্ড করুন",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Yogurt কল শনাক্ত করলে রেকর্ডিং শুরু হয়। টানা ৭ মিনিট কোনো পক্ষ কথা না বললে মিটিংটি সেভ হয়।",
   "For recordings you start yourself, stop when you hang up.": "নিজে রেকর্ডিং শুরু করলে কল শেষ করার সময় রেকর্ডিং থামান।",

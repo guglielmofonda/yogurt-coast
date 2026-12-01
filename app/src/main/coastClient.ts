@@ -4,12 +4,22 @@ import { join, sep, extname, isAbsolute } from 'node:path'
 import { readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { nativeImage } from 'electron'
+import type { CoastConnection } from '../shared/types'
 import { sharedWindow } from './coastSharing'
 import { zoomPresentation, type PresentationFrame } from './coastZoom'
 import { type CoastFrame, coastFrames, localSecond } from './coastSelection'
 
 const exec = promisify(execFile)
 export const coastCLI = '/Applications/Coast Local.app/Contents/Resources/bin/coast'
+
+/** A bounded aggregate confirms the bridge works even on an empty library. No frame or screen text is requested. */
+export async function checkCoastConnection(cli?: string): Promise<CoastConnection> {
+  if (!cli) return 'missing'
+  try {
+    const { stdout } = await exec(cli, ['--json', 'usage', 'time', '--tr', '2000-01-01T00:00:00|2000-01-01T00:00:01'], { timeout: 4000, maxBuffer: 4096 })
+    return Number.isSafeInteger(JSON.parse(stdout)?.frame_count) ? 'connected' : 'offline'
+  } catch { return 'offline' }
+}
 
 // The running Coast app exports in its own macOS user temp directory, independently of Yogurt's TMPDIR.
 let macExportDir: Promise<string> | undefined

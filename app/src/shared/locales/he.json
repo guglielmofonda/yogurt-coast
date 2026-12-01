@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "הוספת תמונות מהמסך המשותף להערות הפגישה.",
+  "Download Coast Local": "הורדת Coast Local",
+  "Move the app to Applications and open it.": "יש להעביר את היישום לתיקיית היישומים ולפתוח אותו.",
+  "Allow screen recording when macOS asks.": "כאשר macOS מבקש זאת, יש לאפשר הקלטת מסך.",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "בהגדרות Coast יש להפעיל את Command Line Interface. יש להשאיר את Coast פועל בזמן הפגישות.",
+  "Not installed": "לא מותקן",
+  "Installed, not connected": "מותקן, לא מחובר",
   "Automatically record calls": "הקלטת שיחות באופן אוטומטי",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "ההקלטה מתחילה כש־Yogurt מזהה שיחה. הפגישה נשמרת אחרי 7 דקות שבהן איש מהצדדים לא דיבר.",
   "For recordings you start yourself, stop when you hang up.": "הקלטות שהופעלו ידנית ייפסקו עם ניתוק השיחה.",

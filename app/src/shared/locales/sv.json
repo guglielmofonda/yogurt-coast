@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "Lägg till bilder av den delade skärmen i mötesanteckningarna.",
+  "Download Coast Local": "Hämta Coast Local",
+  "Move the app to Applications and open it.": "Flytta appen till Program och öppna den.",
+  "Allow screen recording when macOS asks.": "Tillåt skärminspelning när macOS frågar.",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "Slå på Command Line Interface i inställningarna för Coast. Låt Coast vara igång under möten.",
+  "Not installed": "Inte installerat",
+  "Installed, not connected": "Installerat, inte anslutet",
   "Automatically record calls": "Spela in samtal automatiskt",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Inspelningen startar när Yogurt upptäcker ett samtal. Mötet sparas efter 7 minuter utan att någon på någon sida har talat.",
   "For recordings you start yourself, stop when you hang up.": "Inspelningar som du startar själv stoppas när du lägger på.",

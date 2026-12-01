@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "将共享屏幕的图像添加到会议笔记中。",
+  "Download Coast Local": "下载 Coast Local",
+  "Move the app to Applications and open it.": "将 App 移到“应用程序”文件夹并打开。",
+  "Allow screen recording when macOS asks.": "macOS 提示时，允许录制屏幕。",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "在 Coast 设置中启用 Command Line Interface。会议期间请保持 Coast 运行。",
+  "Not installed": "未安装",
+  "Installed, not connected": "已安装，未连接",
   "Automatically record calls": "自动录制通话",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Yogurt 检测到通话时开始录制。双方连续 7 分钟都没有说话时，会议将自动保存。",
   "For recordings you start yourself, stop when you hang up.": "对于手动开始的录制，挂断时停止录制。",

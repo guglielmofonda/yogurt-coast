@@ -1,9 +1,56 @@
+import { openFromCorner } from './cornerNavigation'
 import { _electron, expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+
+test('guides Coast setup and shows screenshot features only while Coast is installed', async () => {
+  const profile = mkdtempSync(join(process.env.YOGURT_TEST_ROOT ?? tmpdir(), 'coast-setup-'))
+  const cli = join(profile, 'coast')
+  const app = await _electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile,
+    YOGURT_FAKE_COAST_CLI: cli, YOGURT_FAKE_COAST_FIXTURE: profile,
+  } })
+  try {
+    const page = await app.firstWindow()
+    await expect(page.getByTestId('home')).toBeVisible()
+    const id = randomUUID(), now = Date.now() - 60_000
+    const db = new DatabaseSync(join(profile, 'yogurt.db'))
+    try {
+      db.prepare("INSERT INTO meetings(id,title,state,started_at,ended_at) VALUES(?,'Sample call','done',?,?)").run(id, now, now + 1000)
+      db.prepare('INSERT INTO coast_screen_text(meeting_id,file,captured_at,text) VALUES(?,?,?,?)').run(id, 'frame.png', now, 'Quartzslide')
+    } finally { db.close() }
+    const openMeeting = () => page.evaluate(id => window.yogurt.nav.go('/note/' + id), id)
+    const searchSlide = () => page.evaluate(() => window.yogurt.search.query('Quartzslide'))
+    const tab = page.getByRole('tab', {name: 'Screenshots'})
+    await openMeeting()
+    await expect(page.getByRole('tab', {name: 'My notes'})).toBeVisible()
+    await expect(tab).toHaveCount(0)
+    expect(await searchSlide()).toHaveLength(0)
+    await openFromCorner(page, 'settings-open')
+    const settings = page.getByTestId('coast-settings'), status = settings.getByRole('status')
+    await expect(settings.getByRole('link', {name: 'Download Coast Local'})).toHaveAttribute('href', 'https://coast.app/')
+    await expect(settings.getByText(/enable Command Line Interface/)).toBeVisible()
+    await expect(status).toHaveText('Not installed')
+    symlinkSync(join(import.meta.dirname, 'fixtures/coast-cli.cjs'), cli)
+    await settings.getByRole('button', {name: 'Check now'}).click()
+    await expect(status).toHaveText('Installed, not connected')
+    writeFileSync(join(profile, 'bridge-on'), '')
+    await settings.getByRole('button', {name: 'Check now'}).click()
+    await expect(status).toHaveText('Connected')
+    await openMeeting()
+    await tab.click()
+    expect(await searchSlide()).toHaveLength(1)
+    unlinkSync(cli)
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(tab).toHaveCount(0)
+    await expect(page.getByRole('tabpanel', {name: 'Screenshots'})).toHaveCount(0)
+    await expect(page.getByRole('tab', {name: 'Summary'})).toBeVisible()
+    expect(await searchSlide()).toHaveLength(0)
+  } finally { await app.close() }
+})
 
 test('imports only after stop, retries Coast, excludes pauses, and reopens a saved screenshot', async () => {
   const profile = mkdtempSync(join(process.env.YOGURT_TEST_ROOT ?? tmpdir(), 'coast-e2e-'))
@@ -162,7 +209,8 @@ test('rechecks old excluded images without exposing the originals and restores a
 test('browses a scrollable grid, opens any original, and jumps to a screenshot search hit', async ({}, info) => {
   const profile = mkdtempSync(join(process.env.YOGURT_TEST_ROOT ?? tmpdir(), 'coast-gallery-'))
   const app = await _electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile,
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_COAST_FIXTURE: profile,
+    YOGURT_FAKE_COAST_CLI: join(import.meta.dirname, 'fixtures/coast-cli.cjs'),
   } })
   try {
     const page = await app.firstWindow()
@@ -250,7 +298,8 @@ test('browses a scrollable grid, opens any original, and jumps to a screenshot s
 test('previews summary screenshots on hover or focus, opens originals and follows edits', async ({}, info) => {
   const profile = mkdtempSync(join(process.env.YOGURT_TEST_ROOT ?? tmpdir(), 'coast-summary-'))
   const app = await _electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile,
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_COAST_FIXTURE: profile,
+    YOGURT_FAKE_COAST_CLI: join(import.meta.dirname, 'fixtures/coast-cli.cjs'),
   } })
   try {
     const page = await app.firstWindow()

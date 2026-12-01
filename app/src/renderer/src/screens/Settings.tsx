@@ -15,6 +15,7 @@ import { SpokenSetting } from '../components/SpokenSetting'
 import { useScrollMemory } from '../useScrollMemory'
 import { appShortcuts } from '../components/Shortcuts'
 import { CalendarSettings } from '../components/CalendarSettings'
+import { CoastSettings } from '../components/CoastSettings'
 import { PhoneSettings } from '../components/PhoneSettings'
 import { supportedKinds, settingsPage } from '../../../shared/platform'
 import { Swap, SwapText } from '../components/Swap'
@@ -273,6 +274,7 @@ export function Settings({ revision = 0, focus }: { revision?: number; focus?: s
             {supportedKinds(window.yogurt.capabilities).map((k) => <PermissionRow key={k} kind={k} status={perms?.[k]} onAsk={() => void window.yogurt.permissions.request(k).then(reload)} />)}
           </ul></LoadingContent>
 
+          {onMac() && <CoastSettings />}
           {window.yogurt.capabilities.calendar && <CalendarSettings connect={focus === 'calendar'} manage={focus === 'calendars'} />}
 
           <h2 className="settings-section-heading">{t('Language')}</h2>

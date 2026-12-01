@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "मीटिंग के नोट्स में साझा स्क्रीन की तस्वीरें जोड़ें।",
+  "Download Coast Local": "Coast Local डाउनलोड करें",
+  "Move the app to Applications and open it.": "ऐप को Applications फ़ोल्डर में ले जाएँ और खोलें।",
+  "Allow screen recording when macOS asks.": "macOS के पूछने पर स्क्रीन रिकॉर्डिंग की अनुमति दें।",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "Coast की सेटिंग्स में Command Line Interface चालू करें। मीटिंग के दौरान Coast को चालू रखें।",
+  "Not installed": "इंस्टॉल नहीं है",
+  "Installed, not connected": "इंस्टॉल है, कनेक्ट नहीं है",
   "Automatically record calls": "कॉल अपने आप रिकॉर्ड करें",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Yogurt को कॉल का पता चलते ही रिकॉर्डिंग शुरू होती है। दोनों तरफ़ से 7 मिनट तक कोई न बोले तो मीटिंग सेव हो जाती है।",
   "For recordings you start yourself, stop when you hang up.": "आपने जो रिकॉर्डिंग खुद शुरू की हो, उसे कॉल खत्म करते ही रोकें।",

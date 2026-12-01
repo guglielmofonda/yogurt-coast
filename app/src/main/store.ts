@@ -731,7 +731,7 @@ export class Store {
   }
 
   /** Each word can match a different field; dates and folder scope always filter the meeting itself. */
-  search(q: string, limit: number, folder?: string, options: SearchOptions = {}): SearchHit[] {
+  search(q: string, limit: number, folder?: string, options: SearchOptions & { includeScreenshots?: boolean } = {}): SearchHit[] {
     const parsedPeople = matchSearchPeople(q, this.searchPeople(), options.people, options)
     const people = uniqueSearchPeople([...(options.people ?? []), ...parsedPeople.matches.map(m => m.person)])
     const { words, date } = parseSearchQuery(parsedPeople.text, options)
@@ -740,6 +740,7 @@ export class Store {
       + (folder == null ? '' : ` AND ${col} IN (SELECT meeting_id FROM folder_meetings WHERE folder_id = ?)`)
       + (date ? ` AND ${col} IN (SELECT id FROM meetings WHERE started_at >= ? AND started_at < ?)` : '')
     const args = [...(folder == null ? [] : [folder]), ...(date ? [date.start, date.end] : [])]
+    const screenCondition = options.includeScreenshots === false ? ' AND 0' : ''
     const rows = this.db.prepare(`SELECT id, title, attendees, started_at,
       (SELECT group_concat(f.name, char(10)) FROM folders f JOIN folder_meetings fm ON fm.folder_id = f.id WHERE fm.meeting_id = meetings.id) AS folders,
       (SELECT group_concat(tag, char(10)) FROM meeting_tags WHERE meeting_id = meetings.id) AS tags
@@ -770,7 +771,7 @@ export class Store {
           FROM notes_fts JOIN notes n ON n.id = notes_fts.rowid WHERE notes_fts MATCH ?${inScope('n.meeting_id')}
         UNION ALL
         SELECT s.meeting_id, 'Screenshot · ' || snippet(coast_fts, 0, '${OPEN}', '${CLOSE}', '…', 24), 15, s.captured_at, coast_fts.rank
-          FROM coast_fts JOIN coast_screen_text s ON s.id = coast_fts.rowid WHERE coast_fts MATCH ?${inScope('s.meeting_id')}
+          FROM coast_fts JOIN coast_screen_text s ON s.id = coast_fts.rowid WHERE coast_fts MATCH ?${screenCondition}${inScope('s.meeting_id')}
         UNION ALL
         SELECT s.meeting_id, snippet(segments_fts, 0, '${OPEN}', '${CLOSE}', '…', 24), 10, NULL, segments_fts.rank
           FROM segments_fts JOIN segments s ON s.id = segments_fts.rowid WHERE segments_fts MATCH ? AND s.hidden = 0${inScope('s.meeting_id')}
@@ -792,7 +793,7 @@ export class Store {
         const where = (col: string) => pairs.map(() => `instr(${col}, ?) > 0`).join(' AND ')
         for (const r of this.db.prepare(`SELECT meeting_id, coalesce(enhanced, '') || char(10) || mine AS text FROM notes
           WHERE ${where("coalesce(enhanced, '') || char(10) || mine")}${inScope('meeting_id')}`).all(...pairs, ...args) as Row[]) add(String(r.meeting_id), around(String(r.text), pairs), 20)
-        for (const r of this.db.prepare(`SELECT meeting_id, text, captured_at FROM coast_screen_text WHERE ${where('text')}${inScope('meeting_id')}`).all(...pairs, ...args) as Row[]) add(String(r.meeting_id), around(String(r.text), pairs), 15, Number(r.captured_at))
+        for (const r of this.db.prepare(`SELECT meeting_id, text, captured_at FROM coast_screen_text WHERE ${where('text')}${screenCondition}${inScope('meeting_id')}`).all(...pairs, ...args) as Row[]) add(String(r.meeting_id), around(String(r.text), pairs), 15, Number(r.captured_at))
         for (const r of this.db.prepare(`SELECT meeting_id, text FROM segments WHERE hidden = 0 AND ${where('text')}${inScope('meeting_id')}`).all(...pairs, ...args) as Row[]) add(String(r.meeting_id), around(String(r.text), pairs), 10)
       }
     })
@@ -803,7 +804,7 @@ export class Store {
         UNION
         SELECT s.meeting_id FROM segments_fts JOIN segments s ON s.id = segments_fts.rowid WHERE segments_fts MATCH ? AND s.hidden = 0${inScope('s.meeting_id')}
         UNION
-        SELECT s.meeting_id FROM coast_fts JOIN coast_screen_text s ON s.id = coast_fts.rowid WHERE coast_fts MATCH ?${inScope('s.meeting_id')}
+        SELECT s.meeting_id FROM coast_fts JOIN coast_screen_text s ON s.id = coast_fts.rowid WHERE coast_fts MATCH ?${screenCondition}${inScope('s.meeting_id')}
       `).all(exact, ...args, exact, ...args, exact, ...args) as Row[]
       for (const r of phrases) { const hit = found.get(String(r.meeting_id)); if (hit) hit.bonus = 5 }
     }

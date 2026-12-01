@@ -6,8 +6,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 async function launch() {
+  const profile = mkdtempSync(join(tmpdir(), 'yogurt-note-navigation-'))
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
-    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: mkdtempSync(join(tmpdir(), 'yogurt-note-navigation-')),
+    ...process.env, YOGURT_BACKGROUND: '1', YOGURT_FAKE: '1', YOGURT_USER_DATA: profile,
+    YOGURT_FAKE_COAST_FIXTURE: profile, YOGURT_FAKE_COAST_CLI: join(import.meta.dirname, 'fixtures/coast-cli.cjs'),
   } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()

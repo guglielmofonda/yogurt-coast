@@ -10,7 +10,7 @@ import type { MeetingView, NoteView, SetupState } from '../src/shared/types'
 const hooks = vi.hoisted(() => ({ values: [] as unknown[], refs: [] as { current: unknown }[],
   memos: [] as unknown[], effects: [] as { deps?: unknown[]; run: () => void | (() => void); cleanup?: () => void; pending: boolean }[],
   state: 0, ref: 0, memo: 0, effect: 0 }))
-vi.mock('react', async original => ({ ...await original<typeof import('react')>(),
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useContext: () => false,
   useState: (initial: unknown) => {
     const i = hooks.state++
     if (!(i in hooks.values)) hooks.values[i] = typeof initial === 'function' ? initial() : initial

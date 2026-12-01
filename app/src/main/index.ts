@@ -14,7 +14,7 @@ import { hookAudioUploads } from './audioUploadIpc'
 import { uploadedAudio } from './audioUpload'
 import { hookRendererErrors } from './rendererErrors'
 import { createCoastScreenshots } from './coastScreenshots'
-import { coastCLI } from './coastClient'
+import { checkCoastConnection, coastCLI } from './coastClient'
 import { matchSearchPeople, searchPersonKey } from '../shared/searchPeople'
 import { resolvePeople } from './people'
 import { createFolderSuggestions } from './folderSuggestions'
@@ -834,8 +834,10 @@ app.whenReady().then(() => {
     changed: () => { win?.webContents.send('meetings:changed'); void indexer.schedule(); personSummaries.wake() },
   })
   const nativeOCR = isFake() && process.platform === 'darwin' ? createHelperRunner(helperPath).run : runHelper
+  const coastPath = isFake() ? (!app.isPackaged ? process.env.YOGURT_FAKE_COAST_CLI : undefined) : platform === 'darwin' ? coastCLI : undefined
+  const installedCoast = () => coastPath && existsSync(coastPath) ? coastPath : undefined
   const coast = createCoastScreenshots({ root: userDataDir(), store, queue, model,
-    cli: isFake() ? (!app.isPackaged ? process.env.YOGURT_FAKE_COAST_CLI : undefined) : process.platform === 'darwin' && existsSync(coastCLI) ? coastCLI : undefined,
+    get cli() { return installedCoast() },
     recognize: process.platform === 'darwin' || isFake() ? async path => {
       const result = await nativeOCR(['screen-ocr', path]) as { text?: unknown }
       if (typeof result?.text !== 'string') throw Error('Screenshot recognition failed')
@@ -847,6 +849,8 @@ app.whenReady().then(() => {
   onMeetingPause(coast.pause)
   onMeetingStop(m => { if (m.endedAt != null) coast.stopped(m.id, m.endedAt) })
   onMeetingStopSaved(m => coast.schedule(m.id))
+  ipcMain.handle('coast:installed', () => !!installedCoast())
+  ipcMain.handle('coast:connection', () => checkCoastConnection(installedCoast()))
   ipcMain.handle('coast:get', (_e, id: unknown) => isId(id) ? coast.view(id) : null)
   ipcMain.handle('coast:summary-images', (_e, id: unknown) => isId(id) ? coast.summaryImages(id) : [])
   ipcMain.handle('coast:image', (_e, id: unknown, name: unknown, size: unknown) =>
@@ -1456,7 +1460,7 @@ app.whenReady().then(() => {
     // fake mode: short questions answer late, so a test can see an older answer never replace a newer one
     if (isFake() && process.env.YOGURT_FAKE_SEARCH_SLOW === '1' && query.trim().length <= 4) await new Promise((r) => setTimeout(r, 1000))
     const hits = query.trim() || personSearch
-      ? store.search(query, personSearch ? Infinity : 30, sp, { locale: app.getLocale(), language: uiLanguage(), people })
+      ? store.search(query, personSearch ? Infinity : 30, sp, { locale: app.getLocale(), language: uiLanguage(), people, includeScreenshots: !!installedCoast() })
       : undefined
     if (hits && !hits.length) return []
     const cards = store.meetingCards({ limit: hits?.length ?? 3, folder: sp, ids: hits?.map(h => h.meetingId) })

@@ -121,6 +121,8 @@ const api: YogurtApi = {
     },
   },
   coast: {
+    installed: () => ipcRenderer.invoke('coast:installed'),
+    connection: () => ipcRenderer.invoke('coast:connection'),
     review: id => ipcRenderer.invoke('coast:review', id),
     undoReview: id => ipcRenderer.invoke('coast:undo-review', id),
     get: id => ipcRenderer.invoke('coast:get', id),

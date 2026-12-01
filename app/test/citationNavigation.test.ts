@@ -4,7 +4,7 @@ import { SourceCitationCard } from '../src/renderer/src/components/SourceCitatio
 import { AUDIO_SPEAKER } from '../src/shared/audioUpload'
 import type { LibrarySource } from '../src/shared/types'
 
-vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useId: () => 'card', useState: (value: unknown) => [value, vi.fn()], useRef: () => ({ current: null }), useLayoutEffect: vi.fn() }))
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useContext: () => false, useId: () => 'card', useState: (value: unknown) => [value, vi.fn()], useRef: () => ({ current: null }), useLayoutEffect: vi.fn() }))
 vi.mock('../src/renderer/src/motion', async original => ({ ...await original<typeof import('../src/renderer/src/motion')>(), useReducedMotion: () => true }))
 
 function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {

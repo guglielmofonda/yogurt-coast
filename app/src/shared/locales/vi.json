@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "Thêm hình ảnh từ màn hình được chia sẻ vào ghi chú cuộc họp.",
+  "Download Coast Local": "Tải Coast Local",
+  "Move the app to Applications and open it.": "Chuyển ứng dụng vào thư mục Ứng dụng rồi mở ứng dụng.",
+  "Allow screen recording when macOS asks.": "Cho phép ghi màn hình khi macOS yêu cầu.",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "Trong phần cài đặt Coast, bật Command Line Interface. Để Coast chạy trong suốt cuộc họp.",
+  "Not installed": "Chưa cài đặt",
+  "Installed, not connected": "Đã cài đặt, chưa kết nối",
   "Automatically record calls": "Tự động ghi âm cuộc gọi",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Bắt đầu ghi âm khi Yogurt phát hiện cuộc gọi. Cuộc họp được lưu sau 7 phút không có ai ở cả hai đầu nói chuyện.",
   "For recordings you start yourself, stop when you hang up.": "Với bản ghi do bạn tự bắt đầu, dừng ghi khi bạn kết thúc cuộc gọi.",

@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "Lisää jaetun näytön kuvia kokousmuistiinpanoihin.",
+  "Download Coast Local": "Lataa Coast Local",
+  "Move the app to Applications and open it.": "Siirrä sovellus Ohjelmat-kansioon ja avaa se.",
+  "Allow screen recording when macOS asks.": "Salli näytön tallennus, kun macOS pyytää lupaa.",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "Ota Coastin asetuksissa käyttöön Command Line Interface. Pidä Coast käynnissä kokousten aikana.",
+  "Not installed": "Ei asennettu",
+  "Installed, not connected": "Asennettu, ei yhteyttä",
   "Automatically record calls": "Tallenna puhelut automaattisesti",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Tallennus alkaa, kun Yogurt havaitsee puhelun. Kokous tallennetaan, kun kumpikaan osapuoli ei ole puhunut 7 minuuttiin.",
   "For recordings you start yourself, stop when you hang up.": "Itse aloittamasi tallennus päättyy, kun lopetat puhelun.",

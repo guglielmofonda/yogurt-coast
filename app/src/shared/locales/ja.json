@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "共有画面の画像を会議のノートに追加します。",
+  "Download Coast Local": "Coast Local をダウンロード",
+  "Move the app to Applications and open it.": "アプリを「アプリケーション」に移動して開きます。",
+  "Allow screen recording when macOS asks.": "macOS の確認画面で画面収録を許可します。",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "Coast の設定で「Command Line Interface」をオンにします。会議中は Coast を起動したままにしてください。",
+  "Not installed": "未インストール",
+  "Installed, not connected": "インストール済み・未接続",
   "Automatically record calls": "通話を自動で録音",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Yogurt が通話を検出すると録音を開始します。双方が7分間話さなければ、会議を保存します。",
   "For recordings you start yourself, stop when you hang up.": "自分で開始した録音は、通話を切ると停止します。",

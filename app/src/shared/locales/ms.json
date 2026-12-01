@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "Tambahkan imej skrin yang dikongsi pada nota mesyuarat.",
+  "Download Coast Local": "Muat turun Coast Local",
+  "Move the app to Applications and open it.": "Alihkan app ke folder Aplikasi dan bukanya.",
+  "Allow screen recording when macOS asks.": "Benarkan rakaman skrin apabila diminta oleh macOS.",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "Dalam tetapan Coast, hidupkan Command Line Interface. Biarkan Coast berjalan semasa mesyuarat.",
+  "Not installed": "Belum dipasang",
+  "Installed, not connected": "Dipasang, belum disambungkan",
   "Automatically record calls": "Rakam panggilan secara automatik",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Rakaman bermula apabila Yogurt mengesan panggilan. Mesyuarat disimpan selepas 7 minit tanpa sesiapa bercakap di kedua-dua belah pihak.",
   "For recordings you start yourself, stop when you hang up.": "Rakaman yang anda mulakan sendiri berhenti apabila anda menamatkan panggilan.",

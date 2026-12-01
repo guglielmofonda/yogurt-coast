@@ -1,4 +1,11 @@
 {
+  "Add shared-screen images to meeting notes.": "Add shared-screen images to meeting notes.",
+  "Download Coast Local": "Download Coast Local",
+  "Move the app to Applications and open it.": "Move the app to Applications and open it.",
+  "Allow screen recording when macOS asks.": "Allow screen recording when macOS asks.",
+  "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.": "In Coast Settings, enable Command Line Interface. Keep Coast running during meetings.",
+  "Not installed": "Not installed",
+  "Installed, not connected": "Installed, not connected",
   "Automatically record calls": "Automatically record calls",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.",
   "For recordings you start yourself, stop when you hang up.": "For recordings you start yourself, stop when you hang up.",

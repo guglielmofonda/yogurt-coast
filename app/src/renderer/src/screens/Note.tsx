@@ -4,12 +4,13 @@ import { transcriptionBusy } from '../../../shared/transcription'
 import { citationTargetIndex } from '../../../shared/citations'
 import { NoteReadingPane } from '../components/NoteReadingPane'
 import { CoastScreenshots } from '../components/CoastScreenshots'
+import { CoastInstalled } from '../coastAvailability'
 import type { LibrarySource } from '../../../shared/types'
 import { flushSync } from 'react-dom'
 import { Loading } from '../components/Loading'
 import { LoadingContent } from '../components/LoadingContent'
 import { motion, useReducedMotion } from '../motion'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useScrollMemory } from '../useScrollMemory'
 import { Lock, RotateCcw, Trash2, Mic, Pause, Play } from '../components/Icons'
 import type { MeetingView, NoteSaveResult, NoteSide, NoteView, SetupState, WidgetView } from '../../../shared/types'
@@ -123,7 +124,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const picked = useRef(false)
   const typing = useRef(false)
   const [primaryState, setPrimary] = useState<MeetingTab>('notes')
-  const screenshotsAvailable = m?.id === id && (m.state === 'stopped' || m.state === 'done') && !m.stopSavePending && m.trashedAt == null
+  const coastInstalled = useContext(CoastInstalled)
+  const screenshotsAvailable = !!coastInstalled && m?.id === id && (m.state === 'stopped' || m.state === 'done') && !m.stopSavePending && m.trashedAt == null
   const primary = instantSummary || (primaryState === 'screenshots' && !screenshotsAvailable) ? 'notes' : primaryState
   const readingScroll = useScrollMemory<HTMLElement>(`note/${id}/${view}`, !!m && !!notes && primary === 'notes')
   const [transcriptVisited, setTranscriptVisited] = useState(primary === 'transcript')
@@ -155,6 +157,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const sourceDone = useRef<number | undefined>(undefined)
   useEffect(() => {
     if (!at || !notes || !m || sourceDone.current === at.seq) return
+    if (at.screenCapturedAt != null && coastInstalled === undefined) return
     sourceDone.current = at.seq
     picked.current = true
     requestFinish(false)
@@ -170,7 +173,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
       const inSummary = at.match && citationTargetIndex([notes.enhanced ?? ''], at.match) >= 0
       setView(hasEnhanced && (inSummary || !at.match) ? 'enhanced' : 'mine')
     }
-  }, [at?.seq, notes, m, hasEnhanced, screenshotsAvailable])
+  }, [at?.seq, notes, m, hasEnhanced, screenshotsAvailable, coastInstalled])
 
   // the recorder's hints (the widget shows them too), while this meeting records
   const togglePause = async () => {

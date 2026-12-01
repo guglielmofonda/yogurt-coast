@@ -34,8 +34,7 @@ Press **⌘K** and enter words you remember seeing. Searching for **Tidal Atlas*
 
 The fork ships as source. It requires an Apple silicon Mac with macOS 14.4 or later and at least 8 GB of memory. Install Node.js 24, pnpm 10.7.0, CMake, and Xcode Command Line Tools. [Mac build guide](docs/building.md#run-on-your-mac)
 
-1. **Set up screen capture.** Install Coast Local in Applications, grant screen recording access, enable its local CLI bridge, and leave it running. [Get Coast Local](https://coast.app/)
-2. **Launch the fork.** Quit any existing copy of Yogurt first. Both builds use the same default meeting library.
+1. **Launch the fork.** Quit any existing copy of Yogurt first. Both builds use the same default meeting library.
 
    ```sh
    git clone https://github.com/guglielmofonda/yogurt-coast.git
@@ -45,7 +44,8 @@ The fork ships as source. It requires an Apple silicon Mac with macOS 14.4 or la
    pnpm dev
    ```
 
-3. **Record your first call.** Let the local models download, then choose **Start recording**. After you stop, open **Screenshots**.
+2. **Record your first call.** Let the local models download, then choose **Start recording**. After you stop, open the meeting to read its summary.
+3. **Add screen context (optional).** Open **Settings → Coast Local** for the download, permissions and connection check. With Coast installed, finished recordings have a **Screenshots** tab for shared content. [Setup guide](docs/README.md#attach-screenshots-after-a-call)
 
 ## Everyday controls
 
