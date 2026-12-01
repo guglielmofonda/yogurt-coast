@@ -1,4 +1,8 @@
 {
+  "Automatically record calls": "Automatycznie nagrywaj rozmowy",
+  "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Nagrywanie rozpoczyna się, gdy Yogurt wykryje rozmowę. Spotkanie zostanie zapisane, jeśli przez 7 minut nikt się nie odezwie.",
+  "For recordings you start yourself, stop when you hang up.": "Ręcznie rozpoczęte nagrywanie zakończy się po rozłączeniu.",
+  "Recording stopped after 7 quiet minutes.": "Nagrywanie zakończyło się po 7 minutach ciszy.",
   "Automations": "Automatyzacje",
   "New rule": "Nowa reguła",
   "Match by": "Kryterium dopasowania",

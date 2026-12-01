@@ -157,6 +157,18 @@ describe('audio helpers need their running owner', () => {
 
 
 describe('all supported browsers need a call sign', () => {
+  it('requires a recognizable call tab before recording a browser automatically', () => {
+    const event = ev({ url: 'https://meet.google.com/abc-defg-hij' })
+    const tab = (title: string) => sig({ micApps: [{ ...chrome, title }], events: [event] })
+    for (const title of ['', 'Voice recorder', 'Meet the team', 'Zoom help', 'Inbox | Microsoft Teams']) {
+      expect(decide(tab(title), NOW, none, true)).toBeNull()
+      expect(decide(tab(title), NOW, none)).not.toBeNull()
+    }
+    for (const title of ['Meet - abc-defg-hij', 'Weekly review – Google Meet', 'Zoom Meeting — Mozilla Firefox', 'Meeting | Microsoft Teams']) {
+      expect(decide(tab(title), NOW, none, true)).toMatchObject({ app: 'Chrome', event })
+    }
+    expect(decide(sig({ events: [event] }), NOW, none, true)).toBeNull()
+  })
   it.each(['com.google.Chrome', 'com.apple.Safari', 'com.microsoft.edgemac', 'org.mozilla.firefox', 'company.thebrowser.Browser', 'com.brave.Browser'])('%s never triggers from mic use alone', bundleId => {
     const mic = { bundleId, name: 'Browser' }
     expect(tabTitleApp(bundleId)).toBe(bundleId)

@@ -623,4 +623,31 @@ describe('live silence for call detection', () => {
     expect(liveSilentMs(m.id, Date.now() + 60_000)).toBe(0)
     await r.stop(m)
   })
+  it('can time automatic recording from live audio while the speech model is unavailable', async () => {
+    let now = 100_000, ms = 0
+    const time = vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const r = rig('transcription-first', { modelPath: () => undefined, transcriber: undefined }), m = meeting()
+    r.begin(m)
+    try {
+      const output = r.procs[0].proc.stdout as PassThrough
+      const quiet = new Float32Array(1600)
+      const frame = (voice?: 'me' | 'them') => {
+        now += 100; ms += 100
+        for (const track of ['them', 'me'] as const) {
+          output.write(encodeFrame({ t: 'pcm', track, ms, samples: voice === track ? tone(0.1) : quiet }))
+        }
+      }
+      const idle = () => liveSilentMs(m.id, now, true)
+      for (let i = 0; i <= 4200; i++) frame()
+      expect(idle()).toBe(420_000)
+      expect(liveSilentMs(m.id, now)).toBe(0)
+      frame('them'); expect(idle()).toBe(0)
+      for (let i = 0; i < 50; i++) frame()
+      expect(idle()).toBeGreaterThan(0)
+      frame('me'); expect(idle()).toBe(0)
+      now += 4000
+      expect(idle()).toBe(0)
+      frame(); expect(idle()).toBe(0)
+    } finally { time.mockRestore(); await r.stop(m) }
+  })
 })

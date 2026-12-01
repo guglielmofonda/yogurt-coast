@@ -36,8 +36,8 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { logToFile } from './log'
-import { includesRecordingCredit, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
-import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
+import { automaticallyStartsCalls, includesRecordingCredit, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
+import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp, type Prompt } from './detect'
 import { systemLocale } from './locale'
 import { language as uiLanguage, onLanguage, setLanguage, t } from '../shared/i18n'
 import bundledCatalog from '../../../catalog/catalog.json'
@@ -361,7 +361,7 @@ let callWindowOf: (meetingId: string) => { goneMs: number } | null = () => null
 let storeRef: Store | undefined
 let indexerRef: { schedule(): Promise<unknown> } | undefined
 
-/** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Starts nothing without a click. */
+/** Handle call detection, recording controls, and the user's preferences for starting and stopping. */
 function startDetection() {
   if (isFake()) setHelper(fakeHelper)
   // On a Mac one mic watch runs for Yogurt's whole life: a new helper per reading wore out coreaudiod and powerd (#143)
@@ -376,23 +376,29 @@ function startDetection() {
   if (process.platform === 'darwin') micPidsNow = (app) => (lastReading ? micPids(lastReading.micApps, lastReading.runningApps, app) : [])
   const now = isFake() ? fakeNow : Date.now
   let fakeSilence: number | undefined
+  const settingsFile = join(userDataDir(), 'settings.json')
+  const detectedMeeting = (p: Prompt) => ({
+    title: p.title || t('{app} call', { app: p.app ?? '' }).trim(), event: p.event, app: p.app,
+  })
   const watcher: Watcher = new Watcher({
     read: async (at) => (lastReading = await signals.read(at)), now, active: activeMeeting, bindApp: bindMeetingApp,
     offer: (p) => prompts.offer(p), askStop: (m) => prompts.askStop(m), hide: () => prompts.hide(),
-    // the call ended: the same stop as the widget's Stop button, then say so
-    autoStop: (m) => { widget.callEnded(m.id); stopMeeting(m.id, 'call-ended'); prompts.stopped(m) },
-    silentMs: () => { if (isFake() && fakeSilence !== undefined) return fakeSilence; const m = activeMeeting(); return m ? liveSilentMs(m.id) : 0 },
-    autoStopOn: () => stopsWhenCallEnds(loadSettings(join(userDataDir(), 'settings.json'))),
+    autoStartOn: () => automaticallyStartsCalls(loadSettings(settingsFile)),
+    // Start the normal capture and indicators in place, without taking focus away from the call.
+    autoStart: (p) => startMeeting(detectedMeeting(p)),
+    autoStop: (m, reason) => { widget.callEnded(m.id); stopMeeting(m.id, reason); prompts.stopped(m, reason) },
+    silentMs: (automatic) => { if (isFake() && fakeSilence !== undefined) return fakeSilence; const m = activeMeeting(); return m ? liveSilentMs(m.id, Date.now(), automatic) : 0 },
+    autoStopOn: () => stopsWhenCallEnds(loadSettings(settingsFile)),
     // no "Take notes?" while onboarding is still on screen
     ready: () => !onboardingShowing(),
     // fake mode: tests can shorten the grace
     graceMs: isFake() && process.env.YOGURT_FAKE_CALL_GONE_MS ? Number(process.env.YOGURT_FAKE_CALL_GONE_MS) : CALL_GONE_MS,
     callWindow: (id) => callWindowOf(id),
   })
-  onMeetingStop(() => { watcher.cleared() })
+  onMeetingStop((m) => watcher.finished(m))
   const prompts = createPrompts({
     windowVisible: () => !!win && win.isVisible() && !win.isMinimized(),
-    takeNotes: (p) => begin({ title: p.title || t('{app} call', { app: p.app ?? '' }).trim(), event: p.event, app: p.app }),
+    takeNotes: (p) => begin(detectedMeeting(p)),
     stop: (id) => { stopMeeting(id, 'card') },
     dismissed: (key) => watcher.dismiss(key),
     keepGoing: () => watcher.keepGoing(),

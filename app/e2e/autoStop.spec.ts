@@ -35,6 +35,74 @@ const event = () => {
   const start = Date.now() - 60_000
   return { id: 'ev1', title: 'Design review', start, end: start + 30 * 60_000, attendees: [], url: 'https://zoom.us/j/1' }
 }
+
+test('opted-in calls record in the background and save after seven continuous quiet minutes', async () => {
+  const { app, page, userData } = await launch({ env: { YOGURT_BACKGROUND: '1' } })
+  try {
+    await openFromCorner(page, 'settings-open')
+    const toggle = page.getByRole('switch', { name: 'Automatically record calls' })
+    await expect(toggle).not.toBeChecked()
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    expect(JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).autoStartCalls).toBe(true)
+    const visibleBefore = await fake<{ presented: number }>(app, 'main')
+    const review = event()
+    const widget = () => page.evaluate(() => window.yogurt.widget.state())
+    await signals(app, { micApps: [], events: [review] })
+    expect((await widget())?.kind).not.toBe('recording')
+    await signals(app, { micApps: [zoom], events: [review] })
+    const started = await widget()
+    expect(started).toMatchObject({ kind: 'recording', title: review.title })
+    const id = started!.meetingId
+    const note = () => page.evaluate(id => window.yogurt.meetings.get(id), id)
+    await expect(page.getByTestId('settings')).toBeVisible()
+    expect((await fake<{ presented: number }>(app, 'main')).presented).toBe(visibleBefore.presented)
+    expect(cards(app)).toBe(0)
+    await fake(app, 'silence', 419_999)
+    // Releasing the call mic does not shorten the seven-minute period.
+    await signals(app, { micApps: [], events: [] })
+    await advance(app, 65_000)
+    expect((await note())?.state).toBe('recording')
+    expect(cards(app)).toBe(0)
+    await fake(app, 'silence', 0)
+    await signals(app, { micApps: [zoom], events: [review] })
+    await fake(app, 'silence', 419_999)
+    expect((await note())?.state).toBe('recording')
+    await fake(app, 'silence', 420_000)
+    await expect.poll(async () => (await note())?.state).toMatch(/^(stopped|done)$/)
+    expect(await notice(app)).toMatchObject({ title: 'Recording stopped after 7 quiet minutes.' })
+    await signals(app, { micApps: [zoom], events: [] })
+    expect((await widget())?.kind).not.toBe('recording')
+    expect(cards(app)).toBe(0)
+    // A different call is eligible once Zoom has been off the mic.
+    await signals(app, { micApps: [], events: [] })
+    await advance(app, 121_000)
+    await fake(app, 'silence', 0)
+    await signals(app, { micApps: [zoom], events: [] })
+    const second = await widget()
+    expect(second).toMatchObject({ kind: 'recording', title: 'Zoom call' })
+    expect(second!.meetingId).not.toBe(id)
+    // Stopping immediately wins even before the first recording poll.
+    await page.evaluate(id => window.yogurt.meetings.stop(id), second!.meetingId)
+    await expect.poll(async () => (await widget())?.kind).not.toBe('recording')
+    await signals(app, { micApps: [zoom], events: [] })
+    expect((await widget())?.kind).not.toBe('recording')
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await signals(app, { micApps: [], events: [] }); await advance(app, 121_000)
+    await signals(app, { micApps: [zoom], events: [] })
+    await expect((await card(app)).getByTestId('prompt-take-notes')).toBeVisible()
+  } finally { await app.close() }
+})
+
+test('opting in leaves a meeting started by hand under its existing stop controls', async () => {
+  const { app, page } = await launch({ settings: { autoStartCalls: true, stopWhenCallEnds: false } })
+  try {
+    await fake(app, 'trayClick', 'new')
+    await fake(app, 'silence', 420_000)
+    await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
+  } finally { await app.close() }
+})
 /** a Zoom call starts and Take notes is pressed */
 async function callAndRecord(app: ElectronApplication, page: Page) {
   await signals(app, { micApps: [zoom], events: [event()] })

@@ -9,6 +9,7 @@ export type Dismissals = ReadonlySet<string>
 const MIN = 60_000
 /** Require a full quiet minute before asking or stopping; a call app can release the mic mid-conversation. */
 export const CALL_SILENCE_MS = 60_000
+export const AUTO_RECORD_IDLE_MS = 7 * MIN
 
 type CallApp = { id: string; name: string; browser?: boolean }
 // Apps that make calls. Browsers only count with a sign of a call (see decide).
@@ -106,6 +107,8 @@ export const tabTitleApp = (bundleId: string): string | null => {
 }
 
 const WEB_CALL = /\b(meet|teams|zoom)\b/i
+// Unattended capture needs a call tab. Dictation in another tab during a calendar event can still use the browser mic.
+const WEB_CALL_TAB = /(?:^|\s[-–—|]\s)(?:Google Meet|Meet\s*[-–—]\s*\S.+|Zoom (?:Meeting|Webinar)|(?:Meeting|Call)\s*\|\s*Microsoft Teams|Microsoft Teams (?:meeting|call))(?=$|\s[-–—|]\s)/i
 
 /** the event this moment belongs to: starts within 10 minutes either way, not over; one with a call link first */
 export function matchEvent(events: CalEvent[], now: number): CalEvent | null {
@@ -115,13 +118,16 @@ export function matchEvent(events: CalEvent[], now: number): CalEvent | null {
 }
 
 /** Should Yogurt offer to take notes now? A call app using the mic is the trigger; a meeting on the calendar alone waits for the call. */
-export function decide(s: Signals, now: number, recent: Dismissals): Prompt | null {
+export function decide(s: Signals, now: number, recent: Dismissals, automatic = false): Prompt | null {
   if (s.recording) return null
   const event = matchEvent(s.events, now)
   for (const m of s.micApps) {
     const app = micApp(m.bundleId, s.runningApps)
     if (!app) continue
-    if (app.browser && !event?.url && !(m.title && WEB_CALL.test(m.title))) continue
+    if (app.browser) {
+      const tab = m.title ?? ''
+      if (automatic ? !WEB_CALL_TAB.test(tab) : !event?.url && !WEB_CALL.test(tab)) continue
+    }
     // one meeting, one key: the event's, else the app's
     const key = event ? `event:${event.id}:${event.start}` : `app:${app.id}`
     if (recent.has(key)) continue

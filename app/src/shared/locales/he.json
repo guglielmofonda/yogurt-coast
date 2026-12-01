@@ -1,4 +1,8 @@
 {
+  "Automatically record calls": "הקלטת שיחות באופן אוטומטי",
+  "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "ההקלטה מתחילה כש־Yogurt מזהה שיחה. הפגישה נשמרת אחרי 7 דקות שבהן איש מהצדדים לא דיבר.",
+  "For recordings you start yourself, stop when you hang up.": "הקלטות שהופעלו ידנית ייפסקו עם ניתוק השיחה.",
+  "Recording stopped after 7 quiet minutes.": "ההקלטה הופסקה אחרי 7 דקות של שקט.",
   "Automations": "אוטומציות",
   "New rule": "כלל חדש",
   "Match by": "התאמה לפי",

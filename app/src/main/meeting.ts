@@ -7,7 +7,7 @@ import { sourceOf } from './titles'
 /**
  * A meeting's life: optionally prepare a note, start recording, then stop (state stopped, end time).
  * Capture, transcription and the notes queue plug in through the hooks below, so none of them is known here.
- * Nothing starts by itself: only the person's click calls startMeeting.
+ * Manual and opted-in automatic starts use the same recording lifecycle.
  */
 let store: Store | undefined
 let active: Meeting | null = null
@@ -150,7 +150,7 @@ export function pauseMeetingClock(id: string, paused: boolean) {
 
 /** What ended a recording, for main.log: a Stop button (the note, the widget, the menu bar, the stop card), the call
  *  ending, the recorder giving up, quitting, or an AI app */
-export type StopBy = 'note' | 'widget' | 'menu' | 'card' | 'call-ended' | 'recorder' | 'quit' | 'ai-app'
+export type StopBy = 'note' | 'widget' | 'menu' | 'card' | 'call-ended' | 'idle' | 'recorder' | 'quit' | 'ai-app'
 export function stopMeeting(id: string, by?: StopBy): MeetingView | undefined {
   if (!store) return undefined
   const pending = pendingStops.get(id)

@@ -1,4 +1,8 @@
 {
+  "Automatically record calls": "Αυτόματη εγγραφή κλήσεων",
+  "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Η εγγραφή ξεκινά όταν το Yogurt εντοπίσει μια κλήση. Η συνάντηση αποθηκεύεται όταν περάσουν 7 λεπτά χωρίς να μιλήσει κανείς.",
+  "For recordings you start yourself, stop when you hang up.": "Οι εγγραφές που ξεκινάτε εσείς σταματούν όταν τερματίζετε την κλήση.",
+  "Recording stopped after 7 quiet minutes.": "Η εγγραφή σταμάτησε μετά από 7 λεπτά σιωπής.",
   "Automations": "Αυτοματισμοί",
   "New rule": "Νέος κανόνας",
   "Match by": "Κριτήριο αντιστοίχισης",

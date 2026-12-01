@@ -1,4 +1,8 @@
 {
+  "Automatically record calls": "自动录制通话",
+  "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Yogurt 检测到通话时开始录制。双方连续 7 分钟都没有说话时，会议将自动保存。",
+  "For recordings you start yourself, stop when you hang up.": "对于手动开始的录制，挂断时停止录制。",
+  "Recording stopped after 7 quiet minutes.": "双方连续 7 分钟没有说话，录制已停止。",
   "Automations": "自动化",
   "New rule": "新建规则",
   "Match by": "匹配方式",

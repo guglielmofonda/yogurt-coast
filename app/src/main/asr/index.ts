@@ -15,7 +15,7 @@ import { clipStart, hearsClip } from './speedCheck'
 import { createTranscriber, type Line, type Transcribe } from './transcribe'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
 import type { TranscriptPartial } from '../../shared/types'
-import type { Chunk } from './chunker'
+import { chunker, type Chunk } from './chunker'
 import { MicInput } from './micInput'
 
 /**
@@ -106,9 +106,9 @@ let server: WhisperServer | undefined
 let serverKey: string | undefined
 const sessions = new Map<string, Session>()
 /** Unknown, stale or paused input is not evidence that a conversation ended. */
-export function liveSilentMs(id: string, now = Date.now()): number {
+export function liveSilentMs(id: string, now = Date.now(), allowAudioOnly = false): number {
   const s = sessions.get(id), live = s?.live
-  if (!s?.pipeline || !live || recordingPaused(id)) return 0
+  if (!live || (!s?.pipeline && !allowAudioOnly) || recordingPaused(id)) return 0
   const tracks: Track[] = live.micFrom === Infinity ? ['them'] : ['me', 'them']
   if (tracks.some(track => now - (live.frames[track] ?? -Infinity) > 3000)) return 0
   return Math.max(0, now - live.quietSince)
@@ -319,6 +319,8 @@ export function hookTranscription(p: {
     const s = open(meetingId)
     const live: NonNullable<Session['live']> = { quietSince: Date.now(), mic: s.live?.mic ?? new MicInput(), micFrom: s.live?.micFrom, frames: {} }
     s.live = live
+    // While the transcription model downloads, the same local speech gate can still recognize activity.
+    const activity = s.pipeline ? undefined : chunker(() => {})
     const silence = (ms: number, samples: Float32Array) => s.pipeline?.push('me', ms, samples)
     c.on('level', () => { if (s.live === live) live.mic.tick(silence) })
     let appleMic = !!s.speech, appleCall = !!s.speech
@@ -326,6 +328,7 @@ export function hookTranscription(p: {
       if (s.live !== live) return
       live.micFrom = muted ? Infinity : ms
       live.quietSince = Date.now()
+      activity?.push('me', ms, new Float32Array(0))
       live.mic.boundary(muted, ms, silence)
       if (muted) {
         const part = s.pipeline?.partials().find(part => part.track === 'me')
@@ -338,9 +341,10 @@ export function hookTranscription(p: {
     c.on('pcm', (track, ms, samples) => {
       if (s.live !== live || !samples.length || (track === 'me' && ms < (live.micFrom ?? 0))) return
       s.pipeline?.push(track, ms, samples)
+      activity?.push(track, ms, samples)
       const now = Date.now()
-      // A gap, restart or pause must earn a new quiet minute, not count missing audio as silence.
-      if (now - (live.frames[track] ?? -Infinity) > 3000 || recordingPaused(meetingId) || s.pipeline?.talking('me') || s.pipeline?.talking('them')) live.quietSince = now
+      const talking = s.pipeline ? s.pipeline.talking('me') || s.pipeline.talking('them') : activity?.isOpen('me') || activity?.isOpen('them')
+      if (now - (live.frames[track] ?? -Infinity) > 3000 || recordingPaused(meetingId) || talking) live.quietSince = now
       live.frames[track] = now
     })
     // Apple's speech that never speaks up: the helper says so, or someone has talked for a while with no word from it

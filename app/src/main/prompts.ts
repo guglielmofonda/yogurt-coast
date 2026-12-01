@@ -114,10 +114,11 @@ export function createPrompts(d: {
     askStop(m: Meeting) { prompt = null; show({ kind: 'stop', meetingId: m.id, title: m.title }) },
     hide: close,
     /** the recording stopped by itself because the call ended: no card, a notification while Yogurt is away; clicking it opens the note to resume */
-    stopped(m: Meeting) {
+    stopped(m: Meeting, reason: 'call-ended' | 'idle' = 'call-ended') {
       close()
       if (d.windowVisible()) return
-      const title = t('Recording stopped when the call ended.'), body = m.title
+      const title = reason === 'idle' ? t('Recording stopped after 7 quiet minutes.') : t('Recording stopped when the call ended.')
+      const body = m.title
       const click = () => { notice?.n?.close(); notice = null; d.open(m.id) }
       notice = { title, body, click }
       if (!BACKGROUND && Notification.isSupported()) {

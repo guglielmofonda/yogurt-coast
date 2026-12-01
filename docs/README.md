@@ -2,6 +2,12 @@
 
 Start with the [Mac build instructions](building.md#run-on-your-mac). Yogurt + Coast runs without a publisher account or a meeting bot.
 
+## Record calls automatically
+
+Turn on **Settings → General → Automatically record calls** to let Yogurt start recording in the background while it is running. This setting is off on new installs. Yogurt looks for a supported call app using the microphone. In a browser, the active tab must also identify a call. A calendar event supplies the meeting title when available.
+
+An automatically started recording stops and saves after seven continuous minutes without speech on either side. Speaking or listening to someone speak resets the timer. A pause or a gap in the audio starts the count over. You can stop earlier from the recording controls. For recordings you start yourself, **Stop recording when the call ends** controls what happens after you hang up.
+
 ## Attach screenshots after a call
 
 1. Install **Coast Local** in **Applications**, open it, allow screen recording, and enable its local CLI bridge. Keep Coast running while you use the screenshot feature. [Get Coast Local](https://coast.app/)

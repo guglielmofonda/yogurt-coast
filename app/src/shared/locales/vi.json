@@ -1,4 +1,8 @@
 {
+  "Automatically record calls": "Tự động ghi âm cuộc gọi",
+  "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Bắt đầu ghi âm khi Yogurt phát hiện cuộc gọi. Cuộc họp được lưu sau 7 phút không có ai ở cả hai đầu nói chuyện.",
+  "For recordings you start yourself, stop when you hang up.": "Với bản ghi do bạn tự bắt đầu, dừng ghi khi bạn kết thúc cuộc gọi.",
+  "Recording stopped after 7 quiet minutes.": "Đã dừng ghi âm sau 7 phút im lặng.",
   "Automations": "Tự động hóa",
   "New rule": "Quy tắc mới",
   "Match by": "Đối chiếu theo",

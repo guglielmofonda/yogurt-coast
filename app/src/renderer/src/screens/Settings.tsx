@@ -211,8 +211,25 @@ export function Settings({ revision = 0, focus }: { revision?: number; focus?: s
             </div>}
             <div className="settings-row">
               <div className="settings-row-copy">
+                <label htmlFor="auto-start-calls" className="settings-label">{t('Automatically record calls')}</label>
+                <p id="auto-start-calls-description" className="settings-description">{t('Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.')}</p>
+              </div>
+              <button id="auto-start-calls" role="switch" aria-checked={!!prefs?.autoStartCalls} aria-describedby="auto-start-calls-description"
+                disabled={!prefs || general.busy} className="settings-toggle" onClick={() => {
+                  if (!prefs) return
+                  const on = !prefs.autoStartCalls
+                  void general.save(async () => {
+                    await window.yogurt.settings.setAutoStartCalls(on)
+                    setPrefs(p => p && { ...p, autoStartCalls: on })
+                  }, 'settings-auto-start-retry')
+                }}><span className="settings-toggle-knob" /></button>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-copy">
                 <p className="settings-label">{t('Stop recording when the call ends')}</p>
-                <p className="settings-description">{t('Automatically end the recording a few seconds after you hang up.')}</p>
+                <p className="settings-description">{prefs?.autoStartCalls
+                  ? t('For recordings you start yourself, stop when you hang up.')
+                  : t('Automatically end the recording a few seconds after you hang up.')}</p>
               </div>
               <button data-testid="autostop-toggle" disabled={!prefs || general.busy} role="switch" aria-checked={!!prefs?.stopWhenCallEnds} aria-label={t('Stop recording when the call ends')} onClick={autoStop}
                 className="settings-toggle">

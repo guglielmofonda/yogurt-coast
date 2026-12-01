@@ -1,4 +1,8 @@
 {
+  "Automatically record calls": "통화 자동 녹음",
+  "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Yogurt가 통화를 감지하면 녹음을 시작합니다. 양쪽 모두 7분 동안 말하지 않으면 회의를 저장합니다.",
+  "For recordings you start yourself, stop when you hang up.": "직접 시작한 녹음은 전화를 끊으면 중지합니다.",
+  "Recording stopped after 7 quiet minutes.": "7분 동안 발언이 없어 녹음을 중지했습니다.",
   "Automations": "자동화",
   "New rule": "새 규칙",
   "Match by": "일치 기준",

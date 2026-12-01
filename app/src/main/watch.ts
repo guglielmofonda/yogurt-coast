@@ -1,5 +1,5 @@
 import type { Meeting } from './store'
-import { callAppName, callGone, decide, ended, windowGone, type Prompt, type Signals } from './detect'
+import { AUTO_RECORD_IDLE_MS, callAppName, callGone, decide, ended, windowGone, type Prompt, type Signals } from './detect'
 import type { Reading } from './detectSignals'
 
 /** Everything the watcher needs from outside, so tests and fake mode can stand in */
@@ -10,6 +10,8 @@ export type WatchDeps = {
   bindApp(id: string, app: string): Meeting | undefined
   /** offer to take notes */
   offer(p: Prompt): void
+  autoStartOn?(): boolean
+  autoStart?(p: Prompt): Meeting
   /** the first run is set up (onboarding done): until then no call is offered, the mic and models may not be ready */
   ready?(): boolean
   /** ask whether to stop */
@@ -17,9 +19,9 @@ export type WatchDeps = {
   /** take down whichever card is up */
   hide(): void
   /** ms both tracks have been quiet; capture plugs in later (0 until then) */
-  silentMs?(): number
+  silentMs?(automaticallyStarted: boolean): number
   /** stop the recording because its call ended (no question asked) */
-  autoStop?(m: Meeting): void
+  autoStop?(m: Meeting, reason: 'call-ended' | 'idle'): void
   /** the "Stop recording when the call ends" setting; off or missing: ask instead */
   autoStopOn?(): boolean
   /** how long the call must be gone (CALL_GONE_MS unless fake mode says) */
@@ -30,13 +32,13 @@ export type WatchDeps = {
 
 const SNOOZE = 5 * 60_000
 
-/** Looks at the signals each tick: offers notes when a call starts; when it ends, stops the recording (or asks, with that setting off). Never starts anything itself. */
 /** how long a call app must be off the mic before its call is over and the next one is offered again */
 export const NEW_CALL_MS = 2 * 60_000
 
 export class Watcher {
   readonly dismissed = new Set<string>()
   private shown: string | null = null // key of the start card, or 'stop'
+  private triedAutoStart = false
   private busy = false
   private rec: { id: string; lastMic: number; snoozeUntil: number; /** the call app was on the mic during this recording */ seen: boolean; stopped: boolean; /** started without a call app (New note, the agenda): stopped by itself only once its call window is gone */ byHand: boolean; /** when the window-gone line last went to the log */ windowLogAt?: number } | null = null
 
@@ -45,6 +47,7 @@ export class Watcher {
   private idleCall: { app: string; at: number } | null = null
   /** a recording was going at the last look */
   private wasRecording = false
+  private automaticRecording: string | null = null
   /**
    * The calls already offered, by app, with when the app last held the mic. Zoom lets go of the mic for a moment when a
    * headset changes or someone toggles mute, and the calendar event can end while the call goes on: none of that is a
@@ -68,6 +71,22 @@ export class Watcher {
    *  closes its call, even one too short for a look to see, so the next call gets its own offer */
   cleared() { this.shown = null; this.rec = null; this.calls.clear() }
 
+  finished(m: Meeting) {
+    const hold = this.automaticRecording === m.id || this.d.autoStartOn?.()
+    const now = this.d.now()
+    const last = this.rec?.lastMic ?? now
+    const app = m.app ?? (this.idleCall && now - this.idleCall.at <= 6000 ? this.idleCall.app : null)
+    this.automaticRecording = null
+    this.cleared()
+    if (!hold || !app) return
+    // A stopped call may still hold the mic. Keep its identity even if the user pressed Stop before the next tick.
+    this.wasRecording = false
+    if (now - last < NEW_CALL_MS) {
+      const key = m.eventId ? `event:${m.eventId}:${m.eventStartedAt}` : app
+      this.calls.set(app, { last, key, at: now })
+    }
+  }
+
   /** someone is on a call now: recording, or a call app on the mic (card closed or never clicked) */
   onCall(): boolean { return !!this.d.active() || this.idleMic.size > 0 }
 
@@ -79,9 +98,10 @@ export class Watcher {
       const reading = await this.d.read(now)
       const rec = this.d.active()
       const s: Signals = { ...reading, recording: !!rec }
-      if (rec) this.recording(rec, s, now)
-      else this.idle(s, now, this.wasRecording)
+      const justStopped = this.wasRecording && !rec
       this.wasRecording = !!rec
+      if (rec) this.recording(rec, s, now)
+      else this.idle(s, now, justStopped)
     } finally { this.busy = false }
   }
 
@@ -102,7 +122,8 @@ export class Watcher {
       const app = k.startsWith('app:') ? callAppName(k.slice(4)) : undefined
       if (app !== undefined && !this.idleMic.has(app ?? '') && !this.calls.has(app ?? '')) this.dismissed.delete(k)
     }
-    let p = this.d.ready && !this.d.ready() ? null : decide(s, now, this.dismissed)
+    const autoStart = s.micApps.length && this.d.autoStartOn?.() ? this.d.autoStart : undefined
+    let p = this.d.ready && !this.d.ready() ? null : decide(s, now, this.dismissed, !!autoStart)
     // this call was offered already: under another key (its event ended) or after a moment off the mic. A different
     // calendar meeting that starts after that offer is the next meeting, though: it gets its own.
     const before = p && this.calls.get(p.app ?? p.key)
@@ -112,10 +133,23 @@ export class Watcher {
       if (this.shown && !(this.shownApp && this.calls.has(this.shownApp))) { this.shown = null; this.shownApp = null; this.d.hide() }
       return
     }
-    if (this.shown === p.key) return
+    if (this.shown === p.key && (!autoStart || this.triedAutoStart)) return
     this.shown = p.key
+    this.triedAutoStart = !!autoStart
     this.shownApp = p.app ?? p.key
     this.calls.set(p.app ?? p.key, { last: now, key: p.key, at: now })
+    if (autoStart) {
+      try {
+        const m = autoStart(p)
+        if (m.state === 'recording') {
+          this.automaticRecording = m.id
+          this.wasRecording = true
+          console.info(`CALL auto-start meeting=${m.id} app=${p.app}`)
+          return
+        }
+      } catch (error) { console.warn('Could not automatically start the detected call', error) }
+      // A finished calendar note requires its usual explicit Resume action.
+    }
     console.info(`CALL offer app=${p.app} mic=${s.micApps.filter(m => callAppName(m.bundleId, s.runningApps) === p.app).map(m => m.bundleId).join(',')}`)
     this.d.offer(p)
   }
@@ -144,7 +178,15 @@ export class Watcher {
     // Without a bound call app there is no mic-loss evidence to ask about.
     const using = !m.app || onMic
     if (using) r.lastMic = now
-    const silentMs = this.d.silentMs?.() ?? 0
+    const automatic = this.automaticRecording === m.id
+    const silentMs = this.d.silentMs?.(automatic) ?? 0
+    if (automatic) {
+      if (silentMs >= AUTO_RECORD_IDLE_MS && this.d.autoStop) {
+        r.stopped = true
+        this.d.autoStop(m, 'idle')
+      }
+      return
+    }
     // A call window with people seen, then gone: the call ended, whatever the mic says (Zoom can keep it). That is no
     // pre-join screen letting go of the mic, so it ends a recording started by hand too.
     const win = m.app ? this.d.callWindow?.(m.id) ?? null : null
@@ -161,7 +203,7 @@ export class Watcher {
       console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} via=${byMic ? 'mic' : 'window'} window_ms=${goneMs} mic=${mic}`)
       r.stopped = true
       if (this.shown === 'stop') { this.shown = null; this.d.hide() }
-      this.d.autoStop(m)
+      this.d.autoStop(m, 'call-ended')
       return
     }
     const over = byWindow || ended(now - r.lastMic, silentMs)

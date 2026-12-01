@@ -36,6 +36,22 @@ beforeEach(() => {
 })
 
 describe('start cards', () => {
+  it('honors a new opt-in on a visible offer and leaves finished notes for explicit resume', async () => {
+    const start = vi.fn(() => meeting({ state: 'done' }))
+    let enabled = false
+    w = new Watcher({
+      read: async () => reading, now: () => clock, active: () => null, bindApp: () => undefined,
+      offer: (p) => log.push(p.key), askStop: vi.fn(), hide: vi.fn(),
+      autoStartOn: () => enabled, autoStart: start,
+    })
+    reading = { micApps: [zoom], events: [ev()] }
+    await w.tick()
+    expect(start).not.toHaveBeenCalled()
+    enabled = true
+    await w.tick(); await w.tick()
+    expect(start).toHaveBeenCalledTimes(1)
+    expect(log).toHaveLength(2)
+  })
   // A real call: Zoom lets go of the mic for a few seconds when someone switches headsets or toggles mute, and the
   // calendar event can end while the call goes on. None of that is a new call: one offer per call, never a stream of them.
   it('a mic blip in the middle of a call neither takes the card down nor offers again', async () => {
