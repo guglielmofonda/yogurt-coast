@@ -6,7 +6,10 @@ const row = (app: string, title: string, texts: string[], domain?: string) => ({
   frame_id: frame.id, timestamp: new Date(frame.at).toISOString(), application: app, title, domain,
   main_windows: [{ application: app, window_title: title, visible: '100%', texts }], overlays: [] as object[],
 })
-const read = (raw: unknown) => sharedWindow(JSON.stringify(raw), frame)
+const read = (raw: unknown) => {
+  const match = sharedWindow(JSON.stringify(raw), frame)
+  return match && !('viewer' in match) ? match : null
+}
 
 it('accepts an explicit presentation inside the foreground call and only uses that window’s content', () => {
   const call = row('zoom.us', 'Zoom Meeting', ["You are viewing Casey’s screen", 'Launch plan, April deliverables'])

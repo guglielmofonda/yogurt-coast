@@ -117,6 +117,48 @@ test('reviews a legacy camera frame, removes its searchable OCR and can restore 
   } finally { await app.close() }
 })
 
+test('rechecks old excluded images without exposing the originals and restores a Zoom presentation crop', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'yogurt-zoom-review-'))
+  const app = await _electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {
+    ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_COAST_FIXTURE: profile,
+    YOGURT_FAKE_COAST_CLI: join(import.meta.dirname, 'fixtures/coast-cli.cjs'),
+  } })
+  try {
+    const page = await app.firstWindow()
+    await expect(page.getByTestId('home')).toBeVisible()
+    const at = Math.floor((Date.now() - 60000) / 1000) * 1000, id = randomUUID()
+    const files = [at, at + 2000].map(t => t + '-' + t / 1000 + '.png')
+    const folder = join(profile, 'meetings', id, 'coast'), source = readFileSync(join(import.meta.dirname, 'fixtures/coast-zoom-slide.png'))
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(join(profile, 'camera-only'), '')
+    writeFileSync(join(profile, 'named-zoom'), String(at / 1000))
+    const db = new DatabaseSync(join(profile, 'yogurt.db'))
+    try {
+      db.prepare("INSERT INTO meetings(id,title,state,started_at,ended_at) VALUES(?,'Earlier presentation','done',?,?)").run(id,at-2000,at+5000)
+      for (const file of files) {
+        writeFileSync(join(folder, file), source)
+        db.prepare("INSERT INTO coast_screen_review(meeting_id,file,state) VALUES(?,?,'hidden')").run(id,file)
+      }
+    } finally { db.close() }
+    await page.evaluate(id => window.yogurt.nav.go('/note/' + id), id)
+    await page.getByRole('tab', {name:'Screenshots'}).click()
+    const review = page.getByRole('button', { name: 'Review earlier screenshots' })
+    expect(await page.evaluate(([id,file]) => window.yogurt.coast.image(id,file), [id,files[0]] as const)).toBeNull()
+    await review.click()
+    await expect(page.getByRole('button', {name:'Enlarge screenshot'})).toHaveCount(1)
+    await expect(review).toHaveCount(0)
+    const reviewed = await page.evaluate(id => window.yogurt.coast.get(id), id)
+    expect(reviewed?.files).toEqual([files[0]])
+    expect(await page.evaluate(([id,name]) => window.yogurt.coast.image(id,name),[id,files[1]] as const)).toBeNull()
+    expect(readFileSync(join(folder, files[0]))).toEqual(source)
+    const crop = readFileSync(join(folder, 'reviewed', files[0]))
+    expect(crop.readUInt32BE(16)).toBeLessThan(source.readUInt32BE(16))
+    expect(crop.readUInt32BE(20)).toBeLessThan(source.readUInt32BE(20))
+    expect(await page.evaluate(() => window.yogurt.search.query('PrivateChatCanary'))).toEqual([])
+    await expect.poll(async () => (await page.evaluate(() => window.yogurt.search.query('Juniper observatory'))).map(h => h.meetingId)).toContain(id)
+  } finally { await app.close() }
+})
+
 test('browses a scrollable grid, opens any original, and jumps to a screenshot search hit', async ({}, info) => {
   const profile = mkdtempSync(join(process.env.YOGURT_TEST_ROOT ?? tmpdir(), 'coast-gallery-'))
   const app = await _electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: {

@@ -17,6 +17,9 @@ import { DEFAULT_FOLDER_APPEARANCE, isFolderIcon, isFolderColor, type FolderAppe
 
 type Row = Record<string, unknown>
 
+// Version 1 required a sharing banner and missed Zoom's named presentation tab.
+const screenReviewVersion = 2
+
 export type Person = { name: string; email: string | null }
 export type Meeting = {
   id: string; title: string; startedAt: number; endedAt: number | null; eventId: string | null
@@ -238,7 +241,7 @@ export class Store {
         file TEXT NOT NULL, captured_at INTEGER NOT NULL, text TEXT NOT NULL, UNIQUE(meeting_id, file));
       CREATE TABLE IF NOT EXISTS coast_screen_review (
         meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE, file TEXT NOT NULL,
-        state TEXT NOT NULL CHECK(state IN ('shared','cropped','hidden')), PRIMARY KEY(meeting_id,file));
+        state TEXT NOT NULL CHECK(state IN ('shared','cropped','hidden')), version INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(meeting_id,file));
       CREATE VIRTUAL TABLE IF NOT EXISTS coast_fts USING fts5(text, content='coast_screen_text', content_rowid='id');
       CREATE TRIGGER IF NOT EXISTS coast_ai AFTER INSERT ON coast_screen_text BEGIN
         INSERT INTO coast_fts(rowid, text) VALUES (new.id, new.text); END;
@@ -272,6 +275,9 @@ export class Store {
     // notes tables made before "edited" existed (the developers' own copies) get it added
     const cols = (this.db.prepare('PRAGMA table_info(notes)').all() as Row[]).map((r) => String(r.name))
     if (!cols.includes('edited')) this.db.exec('ALTER TABLE notes ADD COLUMN edited INTEGER NOT NULL DEFAULT 0')
+    if (!this.db.prepare('PRAGMA table_info(coast_screen_review)').all().some(r => r.name === 'version')) {
+      this.db.exec('ALTER TABLE coast_screen_review ADD COLUMN version INTEGER NOT NULL DEFAULT 1')
+    }
     const meetingCols = (this.db.prepare('PRAGMA table_info(meetings)').all() as Row[]).map((r) => String(r.name))
     for (const [name, type] of [['suggested_folder_id', 'TEXT'], ['suggestion_state', 'TEXT'], ['suggestion_confidence', 'REAL'], ['suggestion_attempt', 'TEXT']]) {
       if (!meetingCols.includes(name)) this.db.exec(`ALTER TABLE meetings ADD COLUMN ${name} ${type}`)
@@ -552,9 +558,14 @@ export class Store {
     return new Map(rows.map(r => [String(r.file), String(r.state)]))
   }
 
+  currentScreenReviews(id: string) {
+    const rows = this.db.prepare("SELECT file FROM coast_screen_review WHERE meeting_id = ? AND (state != 'hidden' OR version >= ?)").all(id, screenReviewVersion)
+    return new Set(rows.map(r => String(r.file)))
+  }
+
   markScreen(id: string, file: string, state: 'shared' | 'hidden' | 'cropped' | null) {
     this.writeAtomically(() => {
-      if (state) this.db.prepare('INSERT OR REPLACE INTO coast_screen_review(meeting_id,file,state) VALUES(?,?,?)').run(id, file, state)
+      if (state) this.db.prepare('INSERT OR REPLACE INTO coast_screen_review(meeting_id,file,state,version) VALUES(?,?,?,?)').run(id, file, state, screenReviewVersion)
       else this.db.prepare('DELETE FROM coast_screen_review WHERE meeting_id=? AND file=?').run(id, file)
       if (state === 'shared') return
       // Old full-desktop OCR must leave both search and Ask as soon as its attachment changes.

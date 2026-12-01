@@ -123,7 +123,7 @@ export function createCoastScreenshots(o: {
         const row = await client.shared(sampled)
         if (!row) continue
         stage('image')
-        const path = await client.image(row.id)
+        const path = await client.image(row.id, row.crop)
         const next = await thumbnail(path), change = pixels ? pixelChange(pixels, next) : 1
         const changedWords = earlier && (earlier.app !== row.app || earlier.domain !== row.domain || differentText(earlier.title + ' ' + earlier.text, row.title + ' ' + row.text))
         if (pixels && change < 0.075 && !changedWords) continue
@@ -214,8 +214,7 @@ export function createCoastScreenshots(o: {
   function review(id: string) {
     const meeting = eligible(id)
     if (!o.cli || !meeting || running.has(id) || existsSync(jobFile(id))) return
-    const known = o.store.screenReviews(id)
-    const older = rawFiles(id).filter(name => !known.has(name))
+    const older = pendingReview(id, rawFiles(id))
     if (!older.length) return
     running.add(id); failed.delete(id); o.changed(id)
     let step: CoastIssue = 'review'
@@ -231,7 +230,7 @@ export function createCoastScreenshots(o: {
           try {
             const shared = await client.shared({ at: when, id: frameId })
             if (shared) {
-              const cropped = await client.image(frameId)
+              const cropped = await client.image(frameId, shared.crop)
               const folder = join(dir(id), 'reviewed')
               mkdirSync(folder, { recursive: true, mode: 0o700 })
               const dest = join(folder, name)
@@ -258,6 +257,10 @@ export function createCoastScreenshots(o: {
     })
     failed.delete(id); o.changed(id); o.indexed(); schedule(id)
   }
+  function pendingReview(id: string, names: string[]) {
+    const current = o.store.currentScreenReviews(id)
+    return names.filter(name => !current.has(name))
+  }
   function view(id: string): CoastView | null {
     if (!eligible(id)) return null
     const pending = existsSync(jobFile(id))
@@ -268,7 +271,7 @@ export function createCoastScreenshots(o: {
       files: names.filter(name => reviewed.get(name) !== 'hidden'),
       status: running.has(id) ? 'working' : issue ? 'error' : pending ? 'retry' : 'done',
       ...(issue ? { issue } : {}),
-      ...(o.cli && !pending ? { reviewable: names.filter(name => !reviewed.has(name)).length } : {}),
+      ...(o.cli && !pending ? { reviewable: pendingReview(id, names).length } : {}),
       canUndoReview: names.some(name => ['cropped', 'hidden'].includes(reviewed.get(name) ?? '')),
     }
   }

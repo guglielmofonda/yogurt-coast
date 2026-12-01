@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { join, sep, extname, isAbsolute } from 'node:path'
-import { realpath, stat } from 'node:fs/promises'
+import { readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { nativeImage } from 'electron'
 import { sharedWindow } from './coastSharing'
+import { zoomPresentation, type PresentationFrame } from './coastZoom'
 import { type CoastFrame, coastFrames, localSecond } from './coastSelection'
 
 const exec = promisify(execFile)
@@ -39,16 +40,28 @@ export function coastClient(cli: string, temp: string, signal: AbortSignal) {
         '--min-difference-text', '0', '--min-difference-seconds', '4'])
       return coastFrames(raw, from, to)
     },
-    async shared(frame: Pick<CoastFrame, 'id' | 'at'>) {
-      return sharedWindow(await run(['--json', 'query', 'frame', '--id', String(frame.id), '--show-ocr']), frame)
+    async shared(frame: Pick<CoastFrame, 'id' | 'at'>): Promise<PresentationFrame | null> {
+      const match = sharedWindow(await run(['--json', 'query', 'frame', '--id', String(frame.id), '--show-ocr']), frame)
+      if (!match || !('viewer' in match)) return match
+      const layout = await run(['--json', 'query', 'ocrboxes', '--id', String(frame.id)])
+      return zoomPresentation(match, layout)
     },
-    async image(id: number) {
-      const out = (await run(['query', 'image', '--id', String(id), '--crop'])).trim()
+    async image(id: number, crop?: PresentationFrame['crop']) {
+      // Coast's OCR boxes are desktop-relative. Only a verified presentation region uses that coordinate space.
+      const out = (await run(['query', 'image', '--id', String(id), ...(crop ? [] : ['--crop'])])).trim()
       const file = await realpath(out)
       if (!await isCoastExport(file, temp)) throw Error('Unexpected Coast image path')
       const info = await stat(file)
       if (!info.isFile() || !info.size || info.size > 80 * 1024 * 1024) throw Error('Unreadable Coast image')
-      return file
+      if (!crop) return file
+      const image = nativeImage.createFromBuffer(await readFile(file), { scaleFactor: 1 })
+      const { width, height } = image.getSize(1)
+      if (image.isEmpty() || crop.x < 0 || crop.y < 0 || crop.x + crop.width > width || crop.y + crop.height > height) throw Error('Invalid presentation region')
+      const clipped = image.crop(crop)
+      if (clipped.isEmpty()) throw Error('Invalid presentation image')
+      const dest = join(temp, 'presentation-' + id + '.png')
+      await writeFile(dest, clipped.toPNG(), { mode: 0o600 })
+      return dest
     },
   }
 }
