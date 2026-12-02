@@ -8,7 +8,6 @@
   "Installed, not connected": "Instalat, neconectat",
   "Automatically record calls": "Înregistrează automat apelurile",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Înregistrarea începe când Yogurt detectează un apel. Întâlnirea se salvează după 7 minute în care nu vorbește nimeni.",
-  "For recordings you start yourself, stop when you hang up.": "Înregistrările pe care le pornești manual se opresc când închizi apelul.",
   "Recording stopped after 7 quiet minutes.": "Înregistrarea s-a oprit după 7 minute de liniște.",
   "Automations": "Automatizări",
   "New rule": "Regulă nouă",

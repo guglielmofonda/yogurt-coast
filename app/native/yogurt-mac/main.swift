@@ -195,21 +195,27 @@ func playerStatus(ask: Bool) -> [[String: String]] {
   players.filter(running).map { ["id": $0, "status": automation($0, ask: ask)] }
 }
 
+private func focusedBrowserTitle(_ id: String) -> String? {
+  guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first else { return nil }
+  let root = AXUIElementCreateApplication(app.processIdentifier)
+  AXUIElementSetMessagingTimeout(root, 0.2)
+  guard let window = axAttr(root, kAXFocusedWindowAttribute), CFGetTypeID(window) == AXUIElementGetTypeID() else { return nil }
+  return axText(axAttr(window as! AXUIElement, kAXTitleAttribute))
+}
+
 /** The active tab title via AppleScript, or Firefox's focused window via Accessibility. Never launches a browser. */
 func browserTitle(_ id: String) -> String? {
-  if id == "org.mozilla.firefox" {
-    guard AXIsProcessTrusted(), let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first else { return nil }
-    let root = AXUIElementCreateApplication(app.processIdentifier)
-    AXUIElementSetMessagingTimeout(root, 0.2)
-    guard let window = axAttr(root, kAXFocusedWindowAttribute), CFGetTypeID(window) == AXUIElementGetTypeID() else { return nil }
-    return axText(axAttr(window as! AXUIElement, kAXTitleAttribute))
+  if meetBrowsers.contains(id), AXIsProcessTrusted() {
+    if let name = focusedBrowserTitle(id), (id == "org.mozilla.firefox" || isMeetTitle(name)) { return name }
   }
+  if id == "org.mozilla.firefox" { return nil }
+  /* fallback for a browser whose window title omits the active tab */
   let safari = id == "com.apple.Safari"
   guard ["com.google.Chrome", "company.thebrowser.Browser", "com.ardia.browser", "company.thebrowser.dia", "com.microsoft.edgemac", "com.brave.Browser", "com.apple.Safari"].contains(id),
         !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty else { return nil }
   let src = "tell application id \"\(id)\" to get " + (safari ? "name of current tab of front window" : "title of active tab of front window")
   var err: NSDictionary?
-  return NSAppleScript(source: src)?.executeAndReturnError(&err).stringValue
+  return NSAppleScript(source: "with timeout of 2 seconds\n" + src + "\nend timeout")?.executeAndReturnError(&err).stringValue
 }
 
 // MARK: names from calls (Accessibility)
@@ -458,17 +464,15 @@ func windowNumber(_ w: AXUIElement) -> CGWindowID? {
 var callWindowNumbers: [pid_t: Set<CGWindowID>] = [:]
 /// Whether a call window read before still exists while accessibility no longer lists it: on another desktop or a full
 /// screen Space, not closed. A window that is listed but has lost its call controls (Teams after the call) is gone.
-func callWindowOutOfSight(_ app: AXUIElement, _ pid: pid_t) -> Bool {
-  guard let known = callWindowNumbers[pid], !known.isEmpty else { return false }
+func missingCallWindow(_ app: AXUIElement, _ pid: pid_t) -> (hidden: Bool, closed: Bool) {
+  guard let known = callWindowNumbers[pid], !known.isEmpty else { return (false, false) }
   let listed = Set(((axAttr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []).compactMap(windowNumber))
-  let info = (CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]]) ?? []
+  guard let info = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]], !info.isEmpty else { return (true, false) }
   let alive = Set(info.compactMap { w -> CGWindowID? in
     guard (w[kCGWindowOwnerPID as String] as? Int) == Int(pid), let n = w[kCGWindowNumber as String] as? Int else { return nil }
     return CGWindowID(n)
   })
-  // a closed window is forgotten
-  callWindowNumbers[pid] = known.intersection(alive)
-  return !known.intersection(alive).subtracting(listed).isEmpty
+  return (!known.intersection(alive).subtracting(listed).isEmpty, known.isDisjoint(with: alive))
 }
 
 func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
@@ -531,7 +535,9 @@ func watchCalls(every: Int, ids: [String], pids: [pid_t] = []) {
         // which windows were looked at and how, so a log can say why a call was missed (#111)
         var o: [String: Any] = ["t": t, "error": running.isEmpty ? "not-running" : lastControlLook.isEmpty ? "no-call-window" : "no-call-window (\(lastControlLook))"]
         // the call window is still there, out of accessibility's sight: Yogurt must not take that for the call ending
-        if running.contains(where: { callWindowOutOfSight(AXUIElementCreateApplication($0.processIdentifier), $0.processIdentifier) }) { o["hidden"] = true }
+        let missing = running.map { missingCallWindow(AXUIElementCreateApplication($0.processIdentifier), $0.processIdentifier) }
+        if missing.contains(where: { $0.hidden }) { o["hidden"] = true }
+        else if missing.contains(where: { $0.closed }) { o["closed"] = true }
         if let (id, app, pid) = teams {
           misses += 1
           if misses == 10 {
@@ -674,6 +680,8 @@ case "events":
   })
 case "mic-apps":
   out(audioApps(input: true))
+case "meet-watch":
+  watchMeetPresence()
 case "mic-watch":
   watchMic()
 case "running-apps":

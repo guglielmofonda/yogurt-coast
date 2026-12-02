@@ -15,7 +15,7 @@ async function launch(o: { settings?: object; env?: Record<string, string> } = {
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page, userData }
 }
-type Reading = { micApps: { bundleId: string; name: string }[]; events: unknown[]; runningApps?: string[] }
+type Reading = { meet?: { bundleId: string; room: string; state: 'active' | 'ended' | 'closed' | 'open' | 'lobby' }; micApps: { bundleId: string; name: string }[]; events: unknown[]; runningApps?: string[] }
 const fake = <T = unknown>(app: ElectronApplication, fn: string, arg?: unknown) =>
   app.evaluate((_e, [fn, arg]) => (globalThis as unknown as Record<string, Record<string, (a?: unknown) => unknown>>).__fake__[fn as string](arg), [fn, arg] as const) as Promise<T>
 const signals = (app: ElectronApplication, r: Reading) => fake(app, 'signals', r)
@@ -59,9 +59,9 @@ test('opted-in calls record in the background and save after seven continuous qu
     expect((await fake<{ presented: number }>(app, 'main')).presented).toBe(visibleBefore.presented)
     expect(cards(app)).toBe(0)
     await fake(app, 'silence', 419_999)
-    // Releasing the call mic does not shorten the seven-minute period.
+    // A brief headset change during the call must not end it.
     await signals(app, { micApps: [], events: [] })
-    await advance(app, 65_000)
+    await advance(app, 2_000)
     expect((await note())?.state).toBe('recording')
     expect(cards(app)).toBe(0)
     await fake(app, 'silence', 0)
@@ -263,3 +263,33 @@ test('speech keeps recording after the app leaves the mic; only confirmed silenc
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
   } finally { await app.close() }
 })
+
+for (const manual of [false, true]) {
+  test(`Meet in Arc can be identified without a mic owner and saved after leaving (manual=${manual})`, async () => {
+    const { app, page } = await launch({ settings: { autoStartCalls: !manual, stopWhenCallEnds: true } })
+    try {
+      const room = { bundleId: 'company.thebrowser.Browser', room: 'abc-defg-hij' }
+      const observe = (state: NonNullable<Reading['meet']>['state']) => signals(app, { micApps: [], events: [], meet: { ...room, state } })
+      const widget = () => page.evaluate(() => window.yogurt.widget.state())
+      await observe('lobby'); expect((await widget())?.kind).not.toBe('recording')
+      if (manual) await fake(app, 'trayClick', 'new')
+      await observe('active'); await advance(app, 2000)
+      const recording = await widget()
+      expect(recording?.kind).toBe('recording')
+      const note = () => page.evaluate(id => window.yogurt.meetings.get(id), recording!.meetingId)
+      expect((await note())?.app).toBe('Arc')
+      await fake(app, 'silence', 0)
+      await observe('open'); await advance(app, 75_000)
+      expect((await note())?.state).toBe('recording')
+      // Missing and other-room observations cannot supply a hang-up for our room.
+      await signals(app, { micApps: [], events: [] })
+      await signals(app, { micApps: [], events: [], meet: { ...room, room: 'xyz-jklm-nop', state: 'ended' } })
+      await advance(app, 5000); expect((await note())?.state).toBe('recording')
+      await observe(manual ? 'closed' : 'ended'); await advance(app, 2000)
+      expect((await note())?.state).toBe('recording')
+      await advance(app, 3000)
+      await expect.poll(async () => (await note())?.state).toMatch(/^(stopped|done)$/)
+      expect(cards(app)).toBe(0)
+    } finally { await app.close() }
+  })
+}

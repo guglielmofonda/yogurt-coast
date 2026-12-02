@@ -37,7 +37,7 @@ import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { logToFile } from './log'
 import { automaticallyStartsCalls, includesRecordingCredit, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
-import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp, type Prompt } from './detect'
+import { tabTitleApp, CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type Prompt } from './detect'
 import { systemLocale } from './locale'
 import { language as uiLanguage, onLanguage, setLanguage, t } from '../shared/i18n'
 import bundledCatalog from '../../../catalog/catalog.json'
@@ -60,7 +60,8 @@ import { openStore, type Meeting, type Store } from './store'
 import { calendars, eventIds, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
-import { createSignals } from './detectSignals'
+import { createMeetPresence } from './meetPresence'
+import { createSignals, type Reading } from './detectSignals'
 import { createMicWatch, spawnMicWatch } from './micWatch'
 import { Watcher } from './watch'
 import { createPrompts } from './prompts'
@@ -72,7 +73,7 @@ import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
 import { liveSilentMs, hookTranscription, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials } from './asr'
-import { hookCallNames, type Watch } from './callNames'
+import { hookCallNames, watchIds, type Watch } from './callNames'
 import { helperWatch, killAllWatches } from './callNames/watch'
 import { macFullName } from './user'
 import { setJargon, setOwnerName } from './vocab'
@@ -355,7 +356,7 @@ let micPidsNow: (app: string) => number[] = () => []
 /** the meeting's call window as the call names reader sees it (set once call names start). Mac and Windows: their
  * readers also say when the call window is just minimised or on another desktop, so that is never taken for the call
  * ending (#83: on Windows a recording started from the agenda never ended by itself) */
-let callWindowOf: (meetingId: string) => { goneMs: number } | null = () => null
+let callWindowOf: (meetingId: string) => { goneMs: number; closedMs?: number } | null = () => null
 
 /** fake mode's hooks reach the store and the notes through these */
 let storeRef: Store | undefined
@@ -371,17 +372,24 @@ function startDetection() {
   app.on('will-quit', () => micWatch?.stop())
   const signals = createSignals({ helper: runHelper, micApps: micWatch?.read, events: readCalendar })
   refreshCalendarConsumers = () => signals.invalidateCalendar()
-  let lastReading: { micApps: MicApp[]; runningApps?: string[] } | undefined
+  let lastReading: Reading | undefined
   // yogurt-system (Windows, Linux) reads no single process yet; the Mac helper does
   if (process.platform === 'darwin') micPidsNow = (app) => (lastReading ? micPids(lastReading.micApps, lastReading.runningApps, app) : [])
   const now = isFake() ? fakeNow : Date.now
   let fakeSilence: number | undefined
   const settingsFile = join(userDataDir(), 'settings.json')
+  const meetReader = process.platform === 'darwin' && !isFake() ? createMeetPresence(helperPath) : undefined
+  app.on('will-quit', () => meetReader?.stop())
   const detectedMeeting = (p: Prompt) => ({
     title: p.title || t('{app} call', { app: p.app ?? '' }).trim(), event: p.event, app: p.app,
   })
   const watcher: Watcher = new Watcher({
-    read: async (at) => (lastReading = await signals.read(at)), now, active: activeMeeting, bindApp: bindMeetingApp,
+    read: async (at, target) => {
+      const active = activeMeeting()
+      const checkMeet = meetReader && (active ? !active.app || watchIds(active.app).some(id => !!tabTitleApp(id)) : automaticallyStartsCalls(loadSettings(settingsFile)))
+      const [reading, meet] = await Promise.all([signals.read(at), checkMeet ? meetReader.read(target) : undefined])
+      return lastReading = meet ? { ...reading, meet } : reading
+    }, now, active: activeMeeting, bindApp: bindMeetingApp,
     offer: (p) => prompts.offer(p), askStop: (m) => prompts.askStop(m), hide: () => prompts.hide(),
     autoStartOn: () => automaticallyStartsCalls(loadSettings(settingsFile)),
     // Start the normal capture and indicators in place, without taking focus away from the call.

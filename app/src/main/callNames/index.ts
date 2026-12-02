@@ -15,7 +15,7 @@ import { readCall, summarize, type AxWindow, type CallKind } from './parse'
 /** macWindows: how many normal windows of the app the Mac itself shows, beside the ones accessibility lists (#138) */
 /** hidden: no call window accessibility can see, but the Mac still has the one that was the call (another desktop, a full
  * screen Space): the call is not over */
-export type WatchLine = { t: number; app?: string; windows?: AxWindow[]; error?: string; macWindows?: number; hidden?: boolean }
+export type WatchLine = { t: number; app?: string; windows?: AxWindow[]; error?: string; macWindows?: number; hidden?: boolean; closed?: boolean }
 /** pids: read only these processes' windows (the call app's processes on the mic); none known, the app's frontmost with a call */
 export type Watch = (ids: string[], onLine: (l: WatchLine) => void, pids?: number[]) => { stop(): void }
 
@@ -65,7 +65,7 @@ const MAX_RESTARTS = 20
 const LOGGED_CHANGES = 30
 
 type Sample = Omit<CallSample, 'ms'> & { t: number }
-type Session = { app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; errors: Set<string>; last: string; logged: number; /** a call window with people was read (Zoom, Teams) */ windowSeen?: CallKind; /** since when the readings say that window is gone, and the last one that said so */ goneSince?: number; goneAt?: number }
+type Session = { app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; errors: Set<string>; last: string; logged: number; /** a call window with people was read (Zoom, Teams) */ windowSeen?: CallKind; /** since when the readings say that window is gone, and the last one that said so */ closedSince?: number; goneSince?: number; goneAt?: number }
 
 export function hookCallNames(p: {
   store: Pick<Store, 'meeting' | 'segments' | 'setSegmentSpeakers' | 'updateMeeting'>
@@ -107,6 +107,8 @@ export function hookCallNames(p: {
   }
 
   const onLine = (id: string, s: Session, l: WatchLine) => {
+    if (now() - s.heardAt > s.quietMs) { s.closedSince = undefined; s.goneSince = undefined; s.goneAt = undefined }
+    if (!l.closed || l.hidden || !l.error?.startsWith('no-call-window')) s.closedSince = undefined
     s.quietMs = Math.min(MAX_QUIET_MS, Math.max(QUIET_MS, 3 * (now() - s.heardAt)))
     s.heardAt = now()
     if (l.error || !l.app || !l.windows) {
@@ -120,6 +122,7 @@ export function hookCallNames(p: {
       else if (gone && s.windowSeen) {
         if (s.goneSince === undefined) { s.goneSince = now(); log(`call names: the ${s.windowSeen} call window went away`) }
         s.goneAt = now()
+        if (l.closed) s.closedSince ??= now()
       } else { s.goneSince = undefined; s.goneAt = undefined }
       const why = l.error ?? 'nothing read'
       if (!s.errors.has(why)) { s.errors.add(why); log(`call names: ${why}${why === 'not-trusted' ? ' (no Accessibility permission): the other side stays Them' : ''}`) }
@@ -191,7 +194,7 @@ export function hookCallNames(p: {
     const ids = watchIds(m.app)
     s.ids = ids; s.heardAt = now()
     // a window read before may have been another app's
-    s.windowSeen = undefined; s.goneSince = undefined; s.goneAt = undefined
+    s.closedSince = undefined; s.windowSeen = undefined; s.goneSince = undefined; s.goneAt = undefined
     log(`call names: the call is in ${m.app}, reading only it`)
     if (!ids.length) return
     // the log says again what the call's own app shows, even when it reads as what the last app did (#83)
@@ -242,7 +245,7 @@ export function hookCallNames(p: {
         log(`call names: ${s.app} is on the mic now, reading only its process`)
         s.watch.stop(); s.watch = undefined
         s.samples = []; s.heardAt = now(); s.pictured = false; s.picturedPeople = false; s.picturedTalking = false
-        s.windowSeen = undefined; s.goneSince = undefined; s.goneAt = undefined
+        s.closedSince = undefined; s.windowSeen = undefined; s.goneSince = undefined; s.goneAt = undefined
         begin(id, s)
         continue
       }
@@ -268,11 +271,11 @@ export function hookCallNames(p: {
      * The meeting's call window (watch.ts ends the call when it has been gone a while): null until one with people was
      * read; goneMs 0 while it is there, hidden, or the reader has said nothing lately (no evidence is not gone).
      */
-    callWindow(meetingId: string): { goneMs: number } | null {
+    callWindow(meetingId: string): { goneMs: number; closedMs?: number } | null {
       const s = sessions.get(meetingId)
       if (!s?.windowSeen) return null
       const fresh = s.goneSince !== undefined && s.goneAt !== undefined && now() - s.goneAt <= s.quietMs
-      return { goneMs: fresh ? now() - s.goneSince! : 0 }
+      return { goneMs: fresh ? now() - s.goneSince! : 0, ...(fresh && s.closedSince !== undefined ? { closedMs: now() - s.closedSince } : {}) }
     },
     /** resolves when the names after the meeting are in */
     finished: (id: string): Promise<void> => finals.get(id) ?? Promise.resolve(),

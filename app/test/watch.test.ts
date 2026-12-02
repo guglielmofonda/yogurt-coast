@@ -583,3 +583,30 @@ describe('the call window going away ends the call', () => {
     expect(log).toEqual(['auto:m1'])
   })
 })
+
+describe('confirmed call endings', () => {
+  it.each([true, false])('Zoom closes after its meeting window and mic disappear despite background noise (automatic=%s)', async automatic => {
+    let goneMs = 0
+    w = new Watcher({ now: () => clock, read: async () => reading, active: () => active,
+      autoStartOn: () => automatic, autoStart: () => (active = meeting()), bindApp: () => undefined,
+      callWindow: () => ({ goneMs }), silentMs: () => 0, hide: vi.fn(), offer: vi.fn(), askStop: vi.fn(),
+      autoStopOn: () => true, autoStop: (_m, reason) => log.push(reason) })
+    reading.micApps = [zoom]
+    if (!automatic) active = meeting()
+    await w.tick(); await w.tick()
+    reading.micApps = []; clock += 7000; goneMs = 7000
+    await w.tick(); expect(log).toEqual([])
+    clock += 6000; goneMs += 6000
+    await w.tick(); await w.tick()
+    expect(log).toEqual(['call-ended'])
+  })
+  it('a Zoom process can retain the mic after macOS confirms the meeting window closed', async () => {
+    let closedMs = 0
+    active = meeting(); reading.micApps = [zoom]
+    w = new Watcher({ now: () => clock, read: async () => reading, active: () => active, bindApp: () => undefined,
+      callWindow: () => ({ goneMs: closedMs, closedMs }), silentMs: () => 0, hide: vi.fn(), offer: vi.fn(),
+      askStop: vi.fn(), autoStopOn: () => true, autoStop: (_m, reason) => log.push(reason) })
+    await w.tick(); closedMs = 8000; clock += closedMs; await w.tick(); expect(log).toEqual([])
+    closedMs = 30_000; clock += 22_000; await w.tick(); expect(log).toEqual(['call-ended'])
+  })
+})

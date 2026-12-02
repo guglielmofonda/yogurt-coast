@@ -8,7 +8,6 @@
   "Installed, not connected": "Naka-install, walang koneksyon",
   "Automatically record calls": "Awtomatikong i-record ang mga tawag",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Magsisimula ang pagre-record kapag may natukoy na tawag ang Yogurt. Ise-save ang meeting kapag walang nagsalita sa magkabilang panig sa loob ng 7 minuto.",
-  "For recordings you start yourself, stop when you hang up.": "Kung ikaw ang nagsimula ng recording, ihinto ito kapag ibinaba mo ang tawag.",
   "Recording stopped after 7 quiet minutes.": "Huminto ang pagre-record matapos ang 7 minutong katahimikan.",
   "Automations": "Mga automation",
   "New rule": "Bagong panuntunan",

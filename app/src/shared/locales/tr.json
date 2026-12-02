@@ -8,7 +8,6 @@
   "Installed, not connected": "Yüklü, bağlı değil",
   "Automatically record calls": "Aramaları otomatik kaydet",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Yogurt bir arama algıladığında kayıt başlar. İki taraftan da 7 dakika boyunca kimse konuşmazsa toplantı kaydedilir.",
-  "For recordings you start yourself, stop when you hang up.": "Kendiniz başlattığınız kayıtlar, aramayı sonlandırdığınızda durur.",
   "Recording stopped after 7 quiet minutes.": "7 dakikalık sessizliğin ardından kayıt durdu.",
   "Automations": "Otomasyonlar",
   "New rule": "Yeni kural",

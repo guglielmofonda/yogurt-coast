@@ -8,7 +8,6 @@
   "Installed, not connected": "Asennettu, ei yhteyttä",
   "Automatically record calls": "Tallenna puhelut automaattisesti",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Tallennus alkaa, kun Yogurt havaitsee puhelun. Kokous tallennetaan, kun kumpikaan osapuoli ei ole puhunut 7 minuuttiin.",
-  "For recordings you start yourself, stop when you hang up.": "Itse aloittamasi tallennus päättyy, kun lopetat puhelun.",
   "Recording stopped after 7 quiet minutes.": "Tallennus päättyi 7 minuutin hiljaisuuden jälkeen.",
   "Automations": "Automaatiot",
   "New rule": "Uusi sääntö",

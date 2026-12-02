@@ -8,7 +8,6 @@
   "Installed, not connected": "Installert, ikke tilkoblet",
   "Automatically record calls": "Ta opp samtaler automatisk",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Opptaket starter når Yogurt oppdager en samtale. Møtet lagres når ingen har snakket på 7 minutter.",
-  "For recordings you start yourself, stop when you hang up.": "Opptak du starter selv, stopper når du legger på.",
   "Recording stopped after 7 quiet minutes.": "Opptaket stoppet etter 7 minutters stillhet.",
   "Automations": "Automatiseringer",
   "New rule": "Ny regel",

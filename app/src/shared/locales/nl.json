@@ -8,7 +8,6 @@
   "Installed, not connected": "Geïnstalleerd, niet verbonden",
   "Automatically record calls": "Gesprekken automatisch opnemen",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "De opname begint zodra Yogurt een gesprek detecteert. De vergadering wordt opgeslagen als er aan beide kanten 7 minuten lang niemand heeft gesproken.",
-  "For recordings you start yourself, stop when you hang up.": "Opnamen die je zelf start, stoppen zodra je ophangt.",
   "Recording stopped after 7 quiet minutes.": "De opname is na 7 minuten stilte gestopt.",
   "Automations": "Automatiseringen",
   "New rule": "Nieuwe regel",

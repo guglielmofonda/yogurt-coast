@@ -1,7 +1,8 @@
+import type { MeetPresence } from './meetPresence'
 import type { CalEvent } from './calendar'
 
 export type MicApp = { bundleId: string; name: string; /** the process on the mic */ pid?: number; /** the window's title, when known */ title?: string }
-export type Signals = { micApps: MicApp[]; events: CalEvent[]; recording: boolean; /** owners confirmed by NSRunningApplication */ runningApps?: string[] }
+export type Signals = { meet?: MeetPresence; micKnown?: boolean; micApps: MicApp[]; events: CalEvent[]; recording: boolean; /** owners confirmed by NSRunningApplication */ runningApps?: string[] }
 export type Prompt = { key: string; /** the event's title; empty with no event (the window words it) */ title: string; app: string | null; event: CalEvent | null }
 /** keys of prompts the person closed */
 export type Dismissals = ReadonlySet<string>
@@ -121,10 +122,23 @@ export function matchEvent(events: CalEvent[], now: number): CalEvent | null {
 export function decide(s: Signals, now: number, recent: Dismissals, automatic = false): Prompt | null {
   if (s.recording) return null
   const event = matchEvent(s.events, now)
+  const live = s.meet
+  if (live?.state === 'active') {
+    const app = callAppName(live.bundleId)
+    const key = `meet:${live.bundleId}:${live.room}`
+    const exact = s.events.filter(e => {
+      if (!e.url) return false
+      try { const u = new URL(e.url); return u.hostname === 'meet.google.com' && u.pathname === '/' + live.room } catch { return false }
+    })
+    const roomEvent = matchEvent(exact, now) ?? (event?.url ? null : event)
+    if (app && !recent.has(key)) return { key, title: roomEvent?.title ?? '', app, event: roomEvent }
+    if (app) return null
+  }
   for (const m of s.micApps) {
     const app = micApp(m.bundleId, s.runningApps)
     if (!app) continue
     if (app.browser) {
+      if (live?.bundleId === app.id && (live.state === 'lobby' || live.state === 'ended')) continue
       const tab = m.title ?? ''
       if (automatic ? !WEB_CALL_TAB.test(tab) : !event?.url && !WEB_CALL.test(tab)) continue
     }

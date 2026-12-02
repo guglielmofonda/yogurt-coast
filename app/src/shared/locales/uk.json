@@ -8,7 +8,6 @@
   "Installed, not connected": "Встановлено, немає з’єднання",
   "Automatically record calls": "Автоматично записувати дзвінки",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Запис починається, коли Yogurt виявляє дзвінок. Зустріч зберігається, якщо протягом 7 хвилин ніхто не говорить.",
-  "For recordings you start yourself, stop when you hang up.": "Записи, які ви почали вручну, зупиняються після завершення дзвінка.",
   "Recording stopped after 7 quiet minutes.": "Запис зупинено після 7 хвилин тиші.",
   "Automations": "Автоматизації",
   "New rule": "Нове правило",

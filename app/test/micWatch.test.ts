@@ -121,13 +121,13 @@ describe('createMicWatch', () => {
     expect(x.polls.length).toBeLessThanOrEqual(60_000 / SLOW_POLL_MS.recording)
     expect(SLOW_POLL_MS.recording).toBeGreaterThanOrEqual(5000)
   })
-  it('a failed poll counts as nothing on the mic, and is not retried at once', async () => {
+  it('a failed poll reports unknown mic ownership and is not retried at once', async () => {
     const p = procs()
     let polls = 0
     const w = createMicWatch({ start: p.start, poll: async () => { polls++; throw new Error('no helper') }, recording: () => false })
     for (let i = 0; i < MAX_FAILURES; i++) { p.last().exit(); vi.advanceTimersByTime(60_000) }
-    expect(await w.read()).toEqual([])
-    expect(await w.read()).toEqual([])
+    expect(await w.read()).toBeNull()
+    expect(await w.read()).toBeNull()
     expect(polls).toBe(1)
   })
   it('stop ends the watcher and never starts another', async () => {

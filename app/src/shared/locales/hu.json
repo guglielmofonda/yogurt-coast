@@ -8,7 +8,6 @@
   "Installed, not connected": "Telepítve, nincs kapcsolat",
   "Automatically record calls": "Hívások automatikus rögzítése",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "A felvétel elindul, amikor a Yogurt hívást észlel. A megbeszélést menti, ha 7 percig egyik fél sem beszél.",
-  "For recordings you start yourself, stop when you hang up.": "A kézzel indított felvétel leáll, amikor leteszi a telefont.",
   "Recording stopped after 7 quiet minutes.": "A felvétel 7 perc csend után leállt.",
   "Automations": "Automatizálások",
   "New rule": "Új szabály",

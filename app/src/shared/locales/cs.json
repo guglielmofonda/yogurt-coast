@@ -8,7 +8,6 @@
   "Installed, not connected": "Nainstalováno, nepřipojeno",
   "Automatically record calls": "Automaticky nahrávat hovory",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "Nahrávání začne, když Yogurt rozpozná hovor. Schůzka se uloží, pokud 7 minut nikdo na žádné straně nepromluví.",
-  "For recordings you start yourself, stop when you hang up.": "Pokud nahrávání spustíte sami, ukončí se po zavěšení.",
   "Recording stopped after 7 quiet minutes.": "Nahrávání se zastavilo po 7 minutách ticha.",
   "Automations": "Automatizace",
   "New rule": "Nové pravidlo",

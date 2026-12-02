@@ -1,11 +1,13 @@
 import type { CalEvent, Helper } from './calendar'
 import { callAppId, tabTitleApp, type MicApp } from './detect'
 
+import type { MeetPresence } from './meetPresence'
+
 const MIN = 60_000
 const TITLE_TTL = 10_000
 
 /** What the Mac says right now: which apps use the mic, and the calendar around now. */
-export type Reading = { micApps: MicApp[]; events: CalEvent[]; runningApps?: string[] }
+export type Reading = { micApps: MicApp[]; micKnown?: boolean; events: CalEvent[]; runningApps?: string[]; meet?: MeetPresence }
 
 /**
  * Gathers the signals. The mic comes from micApps (the Mac's long-lived mic watch, #143), else a helper each time;
@@ -23,15 +25,12 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
     override(r: Reading | undefined) { override = r },
     async read(now: number): Promise<Reading> {
       if (override) return override
-      let micApps: MicApp[] = []
-      try {
-        const raw = d.micApps ? await d.micApps() : await d.helper(['mic-apps'])
-        if (Array.isArray(raw)) micApps = raw.flatMap((r: Record<string, unknown>) => typeof r?.bundleId === 'string' ? [{
-          bundleId: r.bundleId, name: typeof r.name === 'string' ? r.name : r.bundleId,
-          // which process: two Zoom meetings are two processes, and names come only from the one on the mic (#98)
-          ...(typeof r.pid === 'number' ? { pid: r.pid } : {}),
-        }] : [])
-      } catch { /* no helper: no signal */ }
+      let raw: unknown
+      try { raw = d.micApps ? await d.micApps() : await d.helper(['mic-apps']) } catch { /* unknown input ownership */ }
+      const micApps: MicApp[] = (Array.isArray(raw) ? raw : []).flatMap((r: Record<string, unknown>) => typeof r?.bundleId === 'string' ? [{
+        bundleId: r.bundleId, name: typeof r.name === 'string' ? r.name : r.bundleId,
+        ...(typeof r.pid === 'number' ? { pid: r.pid } : {}),
+      }] : [])
       const owners = [...new Set(micApps.flatMap(m => {
         const id = callAppId(m.bundleId)
         return id && id !== m.bundleId ? [id] : []
@@ -61,7 +60,7 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
         const events = await d.events(now - 60 * MIN, now + 30 * MIN).catch(() => [])
         if (started === revision) cache = { at: now, events }
       }
-      return { micApps, events: cache?.events ?? [], runningApps }
+      return { micApps, ...(!Array.isArray(raw) ? { micKnown: false } : {}), events: cache?.events ?? [], runningApps }
     },
   }
 }

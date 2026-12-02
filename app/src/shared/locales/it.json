@@ -8,7 +8,6 @@
   "Installed, not connected": "Installato, non connesso",
   "Automatically record calls": "Registra automaticamente le chiamate",
   "Start when Yogurt detects a call. Save the meeting after 7 minutes without speech on either side.": "La registrazione inizia quando Yogurt rileva una chiamata. La riunione viene salvata dopo 7 minuti in cui nessuno parla.",
-  "For recordings you start yourself, stop when you hang up.": "Le registrazioni che avvii manualmente terminano quando riagganci.",
   "Recording stopped after 7 quiet minutes.": "La registrazione si è interrotta dopo 7 minuti di silenzio.",
   "Automations": "Automazioni",
   "New rule": "Nuova regola",

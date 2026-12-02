@@ -70,7 +70,7 @@ export function createMicWatch(d: { start: () => MicWatchProc; poll: () => Promi
   const slowPoll = (): Promise<unknown> => {
     const every = d.recording() ? SLOW_POLL_MS.recording : SLOW_POLL_MS.idle
     if (polled && Date.now() - polled.at < every) return Promise.resolve(polled.value)
-    asking ??= d.poll().catch(() => [])
+    asking ??= d.poll().catch(() => null)
       .then((v) => { polled = { at: Date.now(), value: v }; return v })
       .finally(() => { asking = undefined })
     return asking
